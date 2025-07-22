@@ -1,8 +1,8 @@
 import { ChatRole } from "./ChatRole";
 
 export class Message {
-    role: ChatRole;
-    content: string;
+    public readonly role: ChatRole;
+    public readonly content: string;
 
     constructor(authorId: ChatRole, text: string) {
         this.role = authorId;

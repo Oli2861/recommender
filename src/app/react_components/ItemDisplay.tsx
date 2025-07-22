@@ -1,0 +1,71 @@
+import { ImageList, ImageListItem, ImageListItemBar, ListSubheader, Stack, Typography } from "@mui/material";
+import { Item, ItemCollectionSection, ItemCollection } from "../model/ItemDomain";
+import React from "react";
+import { limitStringLength } from "../utils/StringUtils";
+
+const ItemCard = React.memo(({ item }: { item: Item }) => (
+    <ImageListItem
+        rows={1}
+        cols={1}
+    >
+        <img
+            src={`${item.imgURL}?w=1000&fit=scale`}
+            alt={item.title}
+            loading="lazy"
+            style={{
+                borderRadius: 10,
+                // objectFit: "scale-down",
+                overflow: "hidden",
+            }}
+        />
+        <ImageListItemBar
+            title={
+                <Typography variant="body1" style={{ wordWrap: "break-word" }}>
+                    {limitStringLength(item.title, 200)}
+                </Typography>
+            }
+            subtitle={
+                <Typography variant="body2" style={{ wordWrap: "break-word" }}>
+                    {limitStringLength(item.description, 200)}
+                </Typography>
+            }
+        />
+    </ImageListItem>
+));
+
+export default function ItemCollectionDisplay({
+    collection,
+    style
+}: {
+    collection: ItemCollection,
+    style?: React.CSSProperties
+}) {
+
+    return (
+        <Stack sx={{ ...style }}>
+            <Typography variant="h5" >
+                {collection.title}
+            </Typography>
+            <ImageList
+                gap={8}
+                // rowHeight={300}
+                cols={3}
+            >
+                {collection.sections.map((section: ItemCollectionSection) => {
+                    const sectionHeader: React.JSX.Element = (
+                        < ImageListItem
+                            key="Subheader"
+                            cols={3}
+                            sx={{ bgcolor: "primary.main" }}
+                        >
+                            <ListSubheader component="div">{section.title}</ListSubheader>
+                        </ImageListItem>
+                    )
+                    const items: Array<React.JSX.Element> = section.entries.map((item: Item) => <ItemCard key={item.imgURL} item={item} />)
+                    return [sectionHeader, ...items]
+                    return items
+                })}
+            </ImageList >
+        </Stack>
+    )
+}
