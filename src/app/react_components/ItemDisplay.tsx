@@ -3,13 +3,14 @@ import { Item, ItemCollectionSection, ItemCollection } from "../model/ItemDomain
 import React from "react";
 import { limitStringLength } from "../utils/StringUtils";
 
+// TODO: Replace localhost with the actual API endpoint
 const ItemCard = React.memo(({ item }: { item: Item }) => (
     <ImageListItem
         rows={1}
         cols={1}
     >
         <img
-            src={`${item.imgURL}?w=1000&fit=scale`}
+            src={`http://localhost:3000${item.imgURL}?w=1000&fit=scale`}
             alt={item.title}
             loading="lazy"
             style={{
