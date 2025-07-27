@@ -1,53 +1,63 @@
 {
-    "title": "Example Collection",
-    "sections": [
+    "title": "Candidates",
+    "sections": [],
+    "sectionsRaw": [
         {
             "title": "",
             "entries": [
                 {
                     "title": "Xi",
                     "description": "Xi is a expert in the field of Artificial Intelligence. She has a PhD in Machine Learning and has worked on various projects involving neural networks and natural language processing. Xi is also a mentor for aspiring AI researchers and enjoys sharing her knowledge with others. In her free time, she likes to read science fiction novels and explore new technologies. She is always looking for innovative ways to apply AI in real-world scenarios.",
-                    "imgURL": "/resources/Xi.jpg"
+                    "imgURL": "/resources/Xi.jpg",
+                    "weight": 0
                 },
                 {
                     "title": "Joe",
                     "description": "Joe is a software engineer with a passion for open source projects. He has worked on several high-profile projects and is known for his expertise in JavaScript and React. Joe is also an avid gamer and enjoys playing strategy games in his free time. He is always looking for new challenges and opportunities to learn and grow in his field.",
-                    "imgURL": "/resources/Joe.jpg"
+                    "imgURL": "/resources/Joe.jpg",
+                    "weight": 0
                 },
                 {
                     "title": "Jeff",
                     "description": "Jeff is a seasoned software developer with over 10 years of experience in the tech industry. He specializes in backend development and has a strong background in cloud computing. Jeff is also a mentor for junior developers and enjoys sharing his knowledge through workshops and online courses. In his spare time, he loves hiking and photography.",
-                    "imgURL": "/resources/Jeff.jpg"
+                    "imgURL": "/resources/Jeff.jpg",
+                    "weight": 0
                 },
                 {
                     "title": "Harry",
                     "description": "Harry is a data scientist with a keen interest in machine learning and big data analytics. He has worked on various projects involving predictive modeling and data visualization. Harry is also a contributor to several open source projects and enjoys collaborating with other developers. In his free time, he likes to experiment with new data analysis techniques and tools.",
-                    "imgURL": "/resources/Harry.jpg"
+                    "imgURL": "/resources/Harry.jpg",
+                    "weight": 0
                 },
                 {
                     "title": "Josef",
                     "description": "Josef is a mathematician with a focus on algorithm design and optimization. He has a PhD in Applied Mathematics and has published several papers on computational efficiency. Josef is also a speaker at various tech conferences and enjoys discussing the latest trends in algorithm research. In his leisure time, he likes to solve complex mathematical puzzles and play chess.",
-                    "imgURL": "/resources/Josef.jpg"
+                    "imgURL": "/resources/Josef.jpg",
+                    "weight": 0
                 },
                 {
                     "title": "Julia",
                     "description": "Julia is a software architect with a strong background in system design and architecture. She has worked on large-scale distributed systems and is known for her expertise in microservices architecture. Julia is also a mentor for aspiring software architects and enjoys sharing her knowledge through blogs and online courses. In her free time, she likes to travel and explore new cultures.",
-                    "imgURL": "/resources/Julia.jpg"
+                    "imgURL": "/resources/Julia.jpg",
+                    "weight": 0
                 },
                 {
                     "title": "Selena",
                     "description": "Selena is a project manager with a focus on agile methodologies and team collaboration. She has a background in software development and has transitioned into project management to help teams deliver high-quality products efficiently. Selena is also a certified Scrum Master and enjoys facilitating workshops on agile practices. In her spare time, she loves cooking and experimenting with new recipes.",
-                    "imgURL": "/resources/Selena.jpg"
+                    "imgURL": "/resources/Selena.jpg",
+                    "weight": 0
                 },
                 {
                     "title": "Charles",
                     "description": "Charles is a UX/UI designer with a passion for creating user-friendly interfaces. He has worked on various web and mobile applications, focusing on enhancing user experience through intuitive design. Charles is also an advocate for accessibility in design and enjoys educating others on best practices. In his free time, he likes to sketch and explore new design trends.",
-                    "imgURL": "/resources/Charles.jpg"
+                    "imgURL": "/resources/Charles.jpg",
+                    "weight": 0
                 },
                 {
                     "title": "Jennifer",
                     "description": "Jennifer is a marketing specialist with a focus on digital marketing strategies. She has a background in communications and has worked on various campaigns to promote tech products. Jennifer is also a content creator and enjoys writing articles about the latest trends in technology and marketing. In her spare time, she loves photography and capturing moments from her travels.",
-                    "imgURL": "/resources/Jennifer.jpg"
+                    "imgURL": "/resources/Jennifer.jpg",
+                    "weight": 0
                 }
             ]
         }

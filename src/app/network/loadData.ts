@@ -14,12 +14,15 @@ export default async function loadData(url: string): Promise<ItemCollection> {
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
-        const data: ItemCollection = await response.json();
-        if (!ItemCollection.isItemCollection(data)) {
-            throw new Error("Invalid data format");
+
+        const body = await response.json();
+        const parsedBody = ItemCollection.schema.safeParse(body)
+        if (!parsedBody.success) {
+            console.error("Data validation failed:", parsedBody.error);
+            throw Error("Invalid response format");
         }
 
-        return data;
+        return parsedBody.data;
     } catch (error) {
         console.error("Failed to load data:", error);
         throw error; // Re-throw the error for further handling if needed

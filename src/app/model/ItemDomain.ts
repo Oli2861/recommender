@@ -1,20 +1,20 @@
 import Fuse, { FuseResult } from "fuse.js"
 import { z } from "zod";
 
-export class FilterConfig {
-    public readonly filters: Array<string>
+export class SearchConfig {
+    public queries: Array<string>
     public static schema = z.object({
-        filters: z.array(z.string())
+        queries: z.array(z.string())
     })
-    constructor(filters: Array<string>) {
-        this.filters = filters
+    constructor(queries: Array<string>) {
+        this.queries = queries
     }
 
-    static isFilterConfig(obj: any): obj is FilterConfig {
+    static isSearchConfig(obj: any): obj is SearchConfig {
         return (
-            obj.filters !== undefined &&
-            Array.isArray(obj.filters) &&
-            obj.filters.every((filter: any) => typeof filter === "string")
+            obj.queries !== undefined &&
+            Array.isArray(obj.queries) &&
+            obj.queries.every((q: any) => typeof q === "string")
         )
     }
 }
@@ -23,16 +23,19 @@ export class Item {
     public readonly title: string
     public readonly description: string
     public readonly imgURL: string
+    public weight: number
     public static schema = z.object({
         title: z.string(),
         description: z.string(),
-        imgURL: z.string()
+        imgURL: z.string(),
+        weight: z.number()
     })
 
     constructor(title: string, description: string, imgURL: string) {
         this.title = title
         this.description = description
         this.imgURL = imgURL
+        this.weight = 0
     }
 
     static isItem(obj: any): obj is Item {
@@ -73,16 +76,18 @@ export class ItemCollectionSection {
 }
 
 export class ItemCollection {
-    public readonly title: string
-    public readonly sections: Array<ItemCollectionSection>
     public static schema = z.object({
         title: z.string(),
-        sections: z.array(ItemCollectionSection.schema)
+        sections: z.array(ItemCollectionSection.schema),
+        sectionsRaw: z.array(ItemCollectionSection.schema)
     })
 
-    constructor(title: string, sections: Array<ItemCollectionSection>) {
-        this.title = title
-        this.sections = sections
+    constructor(
+        public readonly title: string,
+        public readonly sectionsRaw: Array<ItemCollectionSection>,
+        public sections: Array<ItemCollectionSection>
+
+    ) {
     }
 
     static isItemCollection(obj: any): obj is ItemCollection {
@@ -94,21 +99,16 @@ export class ItemCollection {
         )
     }
 
-}
-
-export function filterCollection(filterConfig: FilterConfig, collection: ItemCollection): ItemCollection {
-    if (filterConfig.filters.length === 0) {
-        return collection;
+    static applyFilter(searchConfig: SearchConfig, collection: ItemCollection) {
+        collection.sections = collection.sectionsRaw.map((section: ItemCollectionSection) => {
+            return filterSection(searchConfig, section)
+        })
     }
-    const newSections = collection
-        .sections
-        .map(section => filterSection(filterConfig, section))
-        .filter(section => section.entries.length > 0)
-    return new ItemCollection(collection.title, newSections);
+
 }
 
-function filterSection(filterConfig: FilterConfig, section: ItemCollectionSection): ItemCollectionSection {
-    // const newEntries = this.entries.filter(item => item.isFiltererd(filterConfig))
+export function filterSection(searchConfig: SearchConfig, section: ItemCollectionSection): ItemCollectionSection {
+    // const newEntries = this.entries.filter(item => item.isFiltererd(searchConfig))
     const fuse: Fuse<Item> = new Fuse(
         section.entries,
         {
@@ -116,10 +116,22 @@ function filterSection(filterConfig: FilterConfig, section: ItemCollectionSectio
             includeScore: true,
         }
     )
-    const results: Set<Item> = new Set()
-    for (const filter of filterConfig.filters) {
+
+    const all: Set<Item> = new Set()
+    for (const filter of searchConfig.queries) {
         const res: Array<FuseResult<Item>> = fuse.search(filter)
-        res.map(r => r.item).forEach(i => results.add(i))
+        const items = res.map(r => r.item)
+        items.forEach((item: Item) => {
+            if (all.has(item))
+                all.forEach((curr: Item) => {
+                    if (curr == item)
+                        curr.weight++
+                })
+            else
+                all.add(item)
+        })
     }
-    return new ItemCollectionSection(section.title, Array.from(results));
+
+    const results = Array.from(all).sort((a: Item, b: Item) => a.weight - b.weight)
+    return new ItemCollectionSection(section.title, results)
 }

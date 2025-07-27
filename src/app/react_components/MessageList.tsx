@@ -1,7 +1,8 @@
 import react from "react";
-import { Box, List, ListItem, TextField, Typography } from "@mui/material";
+import { Box, Grid, List, ListItem, TextField, Typography } from "@mui/material";
 import { Message } from "../model/Message";
 import { ChatRole } from "../model/ChatRole";
+import Markdown from "react-markdown";
 
 function resolveColor(authorId: string): string {
     switch (authorId) {
@@ -62,11 +63,9 @@ export function MessageList(
 
 function MessageDisplay({ message }: { message: Message }) {
     return (
-        <Box>
-            <Typography variant="body1" component="p">
-                {message.content}
-            </Typography>
-        </Box>
+        <Typography variant="body1">
+            {message.content}
+        </Typography >
     )
 }
 
@@ -95,6 +94,7 @@ export function ChatInputDisplay(
     return (
         <Box
             sx={style}
+            margin="1vh"
         >
             <TextField
                 id="outlined-multiline-flexible"
