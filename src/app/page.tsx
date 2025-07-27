@@ -6,7 +6,7 @@ import Chat from "./react_components/Chat";
 import { Grid } from "@mui/material";
 import ItemCollectionDisplay from "./react_components/ItemDisplay";
 
-import { filterCollection, FilterConfig, ItemCollection } from "./model/ItemDomain";
+import { SearchConfig, ItemCollection } from "./model/ItemDomain";
 import loadData from "./network/loadData";
 import { BackendResponse } from "./model/ResponseDomain";
 
@@ -14,34 +14,26 @@ export default function Home() {
     const [messages, setMessages] = react.useState<Array<Message>>([])
     const inputAllowed = true
 
-    const [items, setItems] = react.useState<ItemCollection>(new ItemCollection("", []))
-    const [displayedItems, setDisplayedItems] = react.useState<ItemCollection>(new ItemCollection("", []))
-    const [filterConfig, setFilterConfig] = react.useState<FilterConfig>(new FilterConfig([]))
+    const [_, setItems] = react.useState<ItemCollection>(new ItemCollection("", [], []))
+    const [displayedItems, setDisplayedItems] = react.useState<ItemCollection>(new ItemCollection("", [], []))
+    const [searchConfig, setFilterConfig] = react.useState<SearchConfig>(new SearchConfig([]))
 
     react.useEffect(() => {
         loadData("http://localhost:3000/resources/data.json")
             .then((data: ItemCollection) => {
                 setItems(data)
+                setDisplayedItems(data)
             })
     }, []);
-
-    react.useEffect(() => {
-        if (filterConfig === null || items === null) {
-            setDisplayedItems(items)
-        } else {
-            const updated = filterCollection(filterConfig, items)
-            setDisplayedItems(updated)
-        }
-
-    }, [filterConfig, items]);
 
     const handleNewMessage = (message: Message) => {
         setMessages(curr => [...curr, message])
 
-        getResponse([...messages, message], displayedItems, filterConfig)
+        getResponse([...messages, message], displayedItems, searchConfig)
             .then((response: BackendResponse) => {
                 setMessages(response.messages)
-                setFilterConfig(response.filterConfig)
+                setDisplayedItems(response.itemCollection)
+                setFilterConfig(response.searchConfig)
             })
     }
 
@@ -67,6 +59,7 @@ export default function Home() {
                 {displayedItems &&
                     <ItemCollectionDisplay
                         collection={displayedItems}
+                        searchConfig={searchConfig}
                         style={{ height: "100%" }}
                     />
                 }

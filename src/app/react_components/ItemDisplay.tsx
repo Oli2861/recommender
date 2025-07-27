@@ -1,7 +1,8 @@
 import { ImageList, ImageListItem, ImageListItemBar, ListSubheader, Stack, Typography } from "@mui/material";
-import { Item, ItemCollectionSection, ItemCollection } from "../model/ItemDomain";
+import { Item, ItemCollectionSection, ItemCollection, SearchConfig } from "../model/ItemDomain";
 import React from "react";
 import { limitStringLength } from "../utils/StringUtils";
+import SearchDisplay from "./SearchDisplay";
 
 // TODO: Replace localhost with the actual API endpoint
 const ItemCard = React.memo(({ item }: { item: Item }) => (
@@ -36,14 +37,17 @@ const ItemCard = React.memo(({ item }: { item: Item }) => (
 
 export default function ItemCollectionDisplay({
     collection,
+    searchConfig,
     style
 }: {
     collection: ItemCollection,
+    searchConfig: SearchConfig,
     style?: React.CSSProperties
 }) {
 
     return (
         <Stack sx={{ ...style }}>
+        <SearchDisplay searchConfig={searchConfig} />
             <Typography variant="h5" >
                 {collection.title}
             </Typography>

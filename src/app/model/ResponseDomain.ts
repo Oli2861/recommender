@@ -1,25 +1,29 @@
-import { FilterConfig } from "./ItemDomain"
+import { SearchConfig, ItemCollection } from "./ItemDomain"
 import { Message } from "./Message"
 import { z } from "zod"
 
 export class BackendResponse {
     public readonly messages: Array<Message>
-    public readonly filterConfig: FilterConfig
+    public readonly searchConfig: SearchConfig
+    public readonly itemCollection: ItemCollection
+
     public static schema = z.object({
         messages: z.array(Message.schema),
-        filterConfig: FilterConfig.schema
+        itemCollection: ItemCollection.schema,
+        searchConfig: SearchConfig.schema,
     })
 
-    constructor(messages: Array<Message>, filterConfig: FilterConfig) {
+    constructor(messages: Array<Message>, searchConfig: SearchConfig, itemCollection: ItemCollection) {
         this.messages = messages
-        this.filterConfig = filterConfig
+        this.searchConfig = searchConfig
+        this.itemCollection = itemCollection
     }
 
     static isResponse(obj: any): obj is BackendResponse {
         return (obj.message !== undefined
-            && obj.filterConfig !== undefined
+            && obj.searchConfig !== undefined
             && obj.messages.every((msg: any) => Message.isMessage(msg))
-            && FilterConfig.isFilterConfig(obj.filterConfig)
+            && SearchConfig.isSearchConfig(obj.searchConfig)
         )
     }
 
