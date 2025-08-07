@@ -2,37 +2,43 @@ import OpenAI from 'openai'
 import { ChatRole } from "@/app/model/ChatRole"
 import { Message } from "@/app/model/Message"
 import { AzureOpenAI } from "openai/azure.js"
-import { SearchConfig, ItemCollection } from "@/app/model/ItemDomain"
+import { SearchConfig, ItemCollection, Item } from "@/app/model/ItemDomain"
 import { addSearchTermTool, removeSearchTermTool, MyTools } from "./Tools";
 import { ResponseFunctionToolCall, ResponseOutputItem, ResponseOutputRefusal, ResponseOutputText } from "openai/resources/responses/responses.mjs";
 import { ResponseInputItem, Tool } from "openai/resources/responses/responses.js";
+import { ItemService } from '../api/service/ItemService'
 class AgentError extends Error {
 }
 
-function getClient(): [OpenAI, string] {
+export function getClient(): [OpenAI, string, string] {
     const modelName: string | undefined = process.env.OPENAI_MODEL_NAME
+    const embeddingModelName: string | undefined = process.env.OPENAI_EMBEDDING_MODEL_NAME
     const apiKey = process.env.OPENAI_API_KEY
 
     console.log("Environment Variables (OAI):", {
         apiKey: "***" + apiKey?.slice(-4),
-        modelName
+        modelName,
+        embeddingModelName
     });
-    if (!apiKey || !modelName) {
+    if (!apiKey || !modelName || !embeddingModelName) {
         throw Error([
             'Missing or invalid environment variables:',
             !apiKey && '- AZURE_OPENAI_API_KEY',
-            !modelName && '- AZURE_OPENAI_LLM_DEPLOYMENT_NAME_gpt_4o'
+            !modelName && '- AZURE_OPENAI_LLM_DEPLOYMENT_NAME_gpt_4o',
+            !embeddingModelName && '- OPENAI_EMBEDDING_MODEL_NAME'
         ].filter(Boolean).join('\n'));
     }
 
     return [
         new OpenAI({ apiKey: apiKey }),
-        modelName
+        modelName,
+        embeddingModelName
     ]
 }
 
-function getAzureClient(): [AzureOpenAI, string] {
+export function getAzureClient(): [AzureOpenAI, string, string] {
     const modelName: string | undefined = process.env.AZURE_OPENAI_LLM_DEPLOYMENT_NAME_gpt_4o
+    const embeddingModelName: string | undefined = process.env.OPENAI_EMBEDDING_MODEL_NAME
     const apiVersion = process.env.AZURE_OPENAI_VERSION
     const apiKey = process.env.AZURE_OPENAI_API_KEY
     const endpoint = process.env.AZURE_OPENAI_ENDPOINT
@@ -40,16 +46,18 @@ function getAzureClient(): [AzureOpenAI, string] {
         apiVersion,
         apiKey: "***" + apiKey?.slice(-4),
         endpoint,
-        modelName
+        modelName,
+        embeddingModelName
     });
 
-    if (!apiVersion || !apiKey || !endpoint || !modelName) {
+    if (!apiVersion || !apiKey || !endpoint || !modelName || !embeddingModelName) {
         throw Error([
             'Missing or invalid environment variables:',
             !apiVersion && '- AZURE_OPENAI_VERSION',
             !apiKey && '- AZURE_OPENAI_API_KEY',
             !endpoint && '- AZURE_OPENAI_ENDPOINT',
-            !modelName && '- AZURE_OPENAI_LLM_DEPLOYMENT_NAME_gpt_4o'
+            !modelName && '- AZURE_OPENAI_LLM_DEPLOYMENT_NAME_gpt_4o',
+            !embeddingModelName && '- OPENAI_EMBEDDING_MODEL_NAME'
         ].filter(Boolean).join('\n'));
     }
     return [
@@ -58,19 +66,22 @@ function getAzureClient(): [AzureOpenAI, string] {
             apiKey: apiKey,
             endpoint: endpoint
         }),
-        modelName
+        modelName,
+        embeddingModelName
     ]
 }
 
 export class Agent {
 
-    client: OpenAI
-    modelName: string
-    tools: Array<MyTools>
-    toolSchemas: Array<Tool>
+    private readonly client: OpenAI
+    private readonly modelName: string
+    private readonly tools: Array<MyTools>
+    private readonly toolSchemas: Array<Tool>
 
-    constructor() {
-        const [client, modelName] = process.env.USE_AZURE === "true" ? getAzureClient() : getClient()
+    constructor(
+        private readonly itemService: ItemService
+    ) {
+        const [client, modelName, embeddingModelName] = process.env.USE_AZURE === "true" ? getAzureClient() : getClient()
         this.client = client as OpenAI
         this.modelName = modelName
         this.tools = [addSearchTermTool, removeSearchTermTool];
@@ -113,15 +124,15 @@ export class Agent {
         }
     }
 
-    async respond(messages: Array<Message>, currentSearchConfig: SearchConfig, collection: ItemCollection): Promise<[Array<Message>, SearchConfig, ItemCollection]> {
+    async respond(messages: Array<Message>, currentSearchConfig: SearchConfig): Promise<[Array<Message>, SearchConfig]> {
 
         const history: Array<any> = messages.map((msg: Message) => { return { role: msg.role, content: msg.content } })
 
         console.log(JSON.stringify(this.tools, null, 4))
 
         while (true) {
-            ItemCollection.applyFilter(currentSearchConfig, collection)
-            const systemMessage = new Message(ChatRole.SYSTEM, `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to find suitable items.\nIf the users utterances are too broad to find suitable items, ask him to refine his intent.\n<SearchConfiguration>${JSON.stringify(currentSearchConfig)}</SearchConfiguration><DisplayedItems>${JSON.stringify(collection.sections)}</DisplayedItems><AllItems>${JSON.stringify(collection.sectionsRaw)}</AllItems>`)
+            const collection = await this.itemService.search(currentSearchConfig)
+            const systemMessage = new Message(ChatRole.SYSTEM, `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to find suitable items.\nIf the users utterances are too broad to find suitable items, ask him to refine his intent.\n<SearchConfiguration>${JSON.stringify(currentSearchConfig)}</SearchConfiguration><SearchResults>${JSON.stringify(collection)}</SearchResults>`)
             history.push(systemMessage)
 
             console.debug("Current messages:", JSON.stringify(history, null, 4))
@@ -139,7 +150,7 @@ export class Agent {
                     .join("\n")
                 const newMessage = new Message(ChatRole.ASSISTANT, text)
                 messages.push(newMessage)
-                return [messages, currentSearchConfig, collection]
+                return [messages, currentSearchConfig]
             } else if (output.type === "function_call") {
                 const [responseMsg, resultString] = this.handleToolCall(output, currentSearchConfig)
                 console.log("Tool call result:", resultString)

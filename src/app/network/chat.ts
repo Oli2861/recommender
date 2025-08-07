@@ -1,18 +1,17 @@
-import { SearchConfig, ItemCollection } from "../model/ItemDomain";
+import { SearchConfig } from "../model/ItemDomain";
 import { Message } from "../model/Message";
 import { BackendRequest } from "../model/RequestDomain";
 import { BackendResponse } from "../model/ResponseDomain";
 
 export default async function getResponse(
     messages: Array<Message>,
-    collection: ItemCollection,
     searchConfig: SearchConfig
 ): Promise<BackendResponse> {
     const response = await fetch("http://localhost:3000/api/chat",
         {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(new BackendRequest(messages, collection, searchConfig))
+            body: JSON.stringify(new BackendRequest(messages, searchConfig))
         }
     )
 
@@ -31,7 +30,7 @@ export default async function getResponse(
         }
         return parsedBody.data as BackendResponse;
     } catch (error) {
-        console.error("Error while parsing response:", error);
-        throw Error("Error while parsing response");
+        console.error("Failed to parse response:", error);
+        throw error;
     }
 }

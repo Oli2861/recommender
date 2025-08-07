@@ -1,9 +1,9 @@
-import { ItemCollection } from "../model/ItemDomain";
+import { ItemCollection, ItemCollectionSection } from "../model/ItemDomain";
 
-export default async function loadData(url: string): Promise<ItemCollection> {
+export default async function getDataFromJson(): Promise<ItemCollection> {
 
     try {
-        const response = await fetch(url,
+        const response = await fetch("http://localhost:3000/resources/data.json",
             {
                 method: "GET",
                 headers: {
@@ -22,10 +22,36 @@ export default async function loadData(url: string): Promise<ItemCollection> {
             throw Error("Invalid response format");
         }
 
-        return parsedBody.data;
+        const itemCollection = new ItemCollection(
+            parsedBody.data.title,
+            (parsedBody.data.sectionsRaw || []) as Array<ItemCollectionSection>,
+            (parsedBody.data.sections || []) as Array<ItemCollectionSection>
+        )
+        return itemCollection
+
     } catch (error) {
         console.error("Failed to load data:", error);
         throw error; // Re-throw the error for further handling if needed
     }
 
+}
+
+export async function ingestData(data: ItemCollection): Promise<void> {
+    try {
+        const response = await fetch("http://localhost:3000/api/item",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(data)
+            }
+        )
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+    } catch (error) {
+        console.error("Failed to ingest data:", error);
+        throw error;
+    }
 }

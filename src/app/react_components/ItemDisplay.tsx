@@ -47,7 +47,7 @@ export default function ItemCollectionDisplay({
 
     return (
         <Stack sx={{ ...style }}>
-        <SearchDisplay searchConfig={searchConfig} />
+            <SearchDisplay searchConfig={searchConfig} />
             <Typography variant="h5" >
                 {collection.title}
             </Typography>
@@ -68,8 +68,36 @@ export default function ItemCollectionDisplay({
                     )
                     const items: Array<React.JSX.Element> = section.entries.map((item: Item) => <ItemCard key={item.imgURL} item={item} />)
                     return [sectionHeader, ...items]
-                    return items
                 })}
+            </ImageList >
+        </Stack>
+    )
+}
+
+export function SimpleItemCollectionDisplay(
+    {
+        collection,
+        searchConfig,
+        style
+    }: {
+        collection: Array<Item>,
+        searchConfig: SearchConfig,
+        style?: React.CSSProperties
+    }
+) {
+
+    return (
+        <Stack sx={{ ...style }}>
+            <SearchDisplay searchConfig={searchConfig} />
+            <ImageList
+                gap={8}
+                cols={3}
+            >
+                {
+                    collection.map((item: Item) =>
+                        <ItemCard key={item.imgURL} item={item} />
+                    )
+                }
             </ImageList >
         </Stack>
     )

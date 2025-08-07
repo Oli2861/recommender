@@ -2,13 +2,15 @@ import Fuse, { FuseResult } from "fuse.js"
 import { z } from "zod";
 
 export class SearchConfig {
-    public queries: Array<string>
+
     public static schema = z.object({
-        queries: z.array(z.string())
+        queries: z.array(z.string()),
+        topK: z.number().optional().default(40)
     })
-    constructor(queries: Array<string>) {
-        this.queries = queries
-    }
+    constructor(
+        public queries: Array<string>,
+        public topK: number = 40
+    ) { }
 
     static isSearchConfig(obj: any): obj is SearchConfig {
         return (
@@ -19,23 +21,46 @@ export class SearchConfig {
     }
 }
 
-export class Item {
-    public readonly title: string
-    public readonly description: string
-    public readonly imgURL: string
-    public weight: number
+export class ItemAttribute {
     public static schema = z.object({
+        id: z.number(),
+        itemId: z.number(),
+        attributeKey: z.string(),
+        attributeValue: z.string(),
+        keyEmbedding: z.array(z.number()).optional().nullable().default(null),
+        valueEmbedding: z.array(z.number()).optional().nullable().default(null)
+    })
+
+    constructor(
+        public id: number | null = null,
+        public itemId: number | null = null,
+        public readonly attributeKey: string,
+        public readonly attributeValue: string,
+        public keyEmbedding: number[] | null = null,
+        public valueEmbedding: number[] | null = null
+    ) {
+    }
+}
+
+export class Item {
+
+    public static schema = z.object({
+        id: z.number().optional().nullable(),
         title: z.string(),
         description: z.string(),
         imgURL: z.string(),
-        weight: z.number()
+        weight: z.number().optional().default(0),
+        attributes: z.array(ItemAttribute.schema).optional().default([]),
     })
 
-    constructor(title: string, description: string, imgURL: string) {
-        this.title = title
-        this.description = description
-        this.imgURL = imgURL
-        this.weight = 0
+    constructor(
+        public id: number | null = null,
+        public readonly title: string,
+        public readonly description: string,
+        public readonly imgURL: string,
+        public weight: number = 0,
+        public attributes: Array<ItemAttribute> = []
+    ) {
     }
 
     static isItem(obj: any): obj is Item {

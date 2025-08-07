@@ -4,38 +4,42 @@ import { Message } from "./model/Message"
 import getResponse from "./network/chat";
 import Chat from "./react_components/Chat";
 import { Grid } from "@mui/material";
-import ItemCollectionDisplay from "./react_components/ItemDisplay";
+import { SimpleItemCollectionDisplay } from "./react_components/ItemDisplay";
 
-import { SearchConfig, ItemCollection } from "./model/ItemDomain";
-import loadData from "./network/loadData";
+import { SearchConfig, Item } from "./model/ItemDomain";
 import { BackendResponse } from "./model/ResponseDomain";
+import { search } from "./network/search";
 
 export default function Home() {
     const [messages, setMessages] = react.useState<Array<Message>>([])
     const inputAllowed = true
 
-    const [_, setItems] = react.useState<ItemCollection>(new ItemCollection("", [], []))
-    const [displayedItems, setDisplayedItems] = react.useState<ItemCollection>(new ItemCollection("", [], []))
+    const [displayedItems, setDisplayedItems] = react.useState<Array<Item> | null>(null)
     const [searchConfig, setFilterConfig] = react.useState<SearchConfig>(new SearchConfig([]))
 
-    react.useEffect(() => {
-        loadData("http://localhost:3000/resources/data.json")
-            .then((data: ItemCollection) => {
-                setItems(data)
-                setDisplayedItems(data)
-            })
-    }, []);
 
     const handleNewMessage = (message: Message) => {
         setMessages(curr => [...curr, message])
 
-        getResponse([...messages, message], displayedItems, searchConfig)
+        getResponse([...messages, message], searchConfig)
             .then((response: BackendResponse) => {
                 setMessages(response.messages)
-                setDisplayedItems(response.itemCollection)
                 setFilterConfig(response.searchConfig)
             })
     }
+
+    react.useEffect(() => {
+        async function updateSearchResults() {
+            const results: Array<Item> = await search(searchConfig)
+            setDisplayedItems(results)
+            return results
+        }
+
+        updateSearchResults()
+            .then((results) => console.log("Search results updated to:", JSON.stringify(results)))
+            .catch((error) => { console.error("Error while updating search results:", error) })
+
+    }, [searchConfig])
 
     return (
         <Grid
@@ -57,7 +61,7 @@ export default function Home() {
             </Grid>
             <Grid size={{ xs: 12, md: 8 }}>
                 {displayedItems &&
-                    <ItemCollectionDisplay
+                    <SimpleItemCollectionDisplay
                         collection={displayedItems}
                         searchConfig={searchConfig}
                         style={{ height: "100%" }}
