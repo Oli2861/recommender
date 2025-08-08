@@ -1,6 +1,4 @@
-import { Item, ItemAttribute } from "@/app/model/ItemDomain";
-import { db } from "../persistence/databaseClient";
-import { ItemRepository } from "../persistence/ItemRepository";
+import { ItemCollection } from "@/app/model/ItemDomain";
 import { ItemService } from "../service/ItemService";
 
 export async function GET(request: Request) {
@@ -18,7 +16,9 @@ export async function GET(request: Request) {
     const url = new URL(request.url)
     const id: string | null = url.searchParams.get("id")
 
-    const service = new ItemService(new ItemRepository(db))
+    const service = ItemService.factory()
+
+    // Answer based on the presence of a id to search for
     if (id) {
         const item = await service.getById(parseInt(id))
         if (!item) {
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
         )
     }
 
-    const items = await service.getAll()
+    const items = await service.getAllItemCollections()
     return new Response(
         JSON.stringify(items),
         {
@@ -58,38 +58,14 @@ export async function POST(request: Request) {
         )
     }
     const payload = await request.json()
-    const validatedRequest = Item.schema.safeParse(payload)
-    if (!validatedRequest.success) {
-        console.error("POST: Invalid request body:", validatedRequest.error)
-        return new Response(
-            `Invalid request body: ${validatedRequest.error.message}`,
-            {
-                status: 400,
-                headers: { "Content-Type": "text/plain" }
-            }
-        )
-    }
+    const validatedRequest = ItemCollection.validate(payload)
 
-    const item = new Item(
-        validatedRequest.data.id,
-        validatedRequest.data.title,
-        validatedRequest.data.description,
-        validatedRequest.data.imgURL,
-        validatedRequest.data.weight,
-        validatedRequest.data.attributes.map(attr => new ItemAttribute(
-            attr.id,
-            attr.itemId,
-            attr.attributeKey,
-            attr.attributeValue,
-            attr.keyEmbedding,
-            attr.valueEmbedding
-        ))
-    )
 
-    const service = new ItemService(new ItemRepository(db))
-    const insertedItem = await service.insert(item)
+    const inserted = await ItemService
+        .factory()
+        .insertCollection(validatedRequest)
     return new Response(
-        JSON.stringify(insertedItem),
+        JSON.stringify(inserted),
         {
             status: 201,
             headers: { "Content-Type": "application/json" }

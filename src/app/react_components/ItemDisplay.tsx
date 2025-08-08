@@ -5,7 +5,8 @@ import { limitStringLength } from "../utils/StringUtils";
 import SearchDisplay from "./SearchDisplay";
 
 // TODO: Replace localhost with the actual API endpoint
-const ItemCard = React.memo(({ item }: { item: Item }) => (
+// const ItemCard = React.memo(({ item, queryCount }: { item: Item, queryCount: number }) => (
+const ItemCard = (({ item, queryCount }: { item: Item, queryCount: number }) => (
     <ImageListItem
         rows={1}
         cols={1}
@@ -22,9 +23,14 @@ const ItemCard = React.memo(({ item }: { item: Item }) => (
         />
         <ImageListItemBar
             title={
-                <Typography variant="body1" style={{ wordWrap: "break-word" }}>
-                    {limitStringLength(item.title, 200)}
-                </Typography>
+                <Stack direction="row" spacing={1} >
+                    <Typography variant="body1" style={{ wordWrap: "break-word" }}>
+                        {limitStringLength(item.title, 200)}
+                    </Typography>
+                    <Typography variant="body1" style={{ wordWrap: "break-word" }}>
+                        ({item.weight}/{queryCount})
+                    </Typography>
+                </Stack>
             }
             subtitle={
                 <Typography variant="body2" style={{ wordWrap: "break-word" }}>
@@ -66,7 +72,7 @@ export default function ItemCollectionDisplay({
                             <ListSubheader component="div">{section.title}</ListSubheader>
                         </ImageListItem>
                     )
-                    const items: Array<React.JSX.Element> = section.entries.map((item: Item) => <ItemCard key={item.imgURL} item={item} />)
+                    const items: Array<React.JSX.Element> = section.items.map((item: Item) => <ItemCard key={item.imgURL} item={item} />)
                     return [sectionHeader, ...items]
                 })}
             </ImageList >
@@ -95,7 +101,7 @@ export function SimpleItemCollectionDisplay(
             >
                 {
                     collection.map((item: Item) =>
-                        <ItemCard key={item.imgURL} item={item} />
+                        <ItemCard key={item.imgURL} item={item} queryCount={searchConfig.queries.length} />
                     )
                 }
             </ImageList >

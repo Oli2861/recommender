@@ -26,23 +26,7 @@ export async function search(searchConfig: SearchConfig): Promise<Array<Item>> {
             console.error("Data validation failed:", parseResult.error);
             throw Error("Invalid response format");
         }
-        return parseResult.data.items.map(item =>
-            new Item(
-                item.id,
-                item.title,
-                item.description,
-                item.imgURL,
-                item.weight,
-                item.attributes.map(attr =>
-                    new ItemAttribute(
-                        attr.id,
-                        attr.itemId,
-                        attr.attributeKey,
-                        attr.attributeValue
-                    )
-                ),
-            )
-        )
+        return parseResult.data.items.map(item => Item.validate(item))
 
     } catch (error) {
         console.error("Failed to search:", error);

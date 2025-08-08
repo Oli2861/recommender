@@ -28,7 +28,7 @@ export async function POST(request: Request) {
         )
     }
     const searchConfig = new SearchConfig(validatedRequest.data.queries, validatedRequest.data.topK)
-    const service = new ItemService(new ItemRepository(db))
+    const service = ItemService.factory()
     const response = await service.search(searchConfig)
     const responseData = JSON.stringify({ items: new Array(...response) })
     console.log(`Search response: ${responseData}`)

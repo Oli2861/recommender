@@ -1,11 +1,12 @@
-import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import 'dotenv/config';
 import { Pool } from 'pg';
+import * as schema from '../../../db/schema';
 
-export const db: NodePgDatabase<Record<string, never>> & { $client: Pool; } = drizzle({
-    connection: {
-        connectionString: process.env.DATABASE_URL!,
-    }
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
 });
-// Export the type of the database instance for type safety
+
+
+export const db = drizzle(pool, { schema });
 export type DB = typeof db;

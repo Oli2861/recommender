@@ -2,32 +2,28 @@ import { Item, ItemAttribute } from "@/app/model/ItemDomain";
 import { DB } from "./databaseClient";
 import { itemAttributeTable, itemTable } from "@/db/schema";
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
-import { eq, cosineDistance, gt, sql, desc } from 'drizzle-orm';
+import { eq, cosineDistance, gt, sql } from 'drizzle-orm';
 import OpenAI from 'openai'
-import { getAzureClient, getClient } from "@/app/ai/Agent";
 import { z } from 'zod';
 import { zodTextFormat } from "openai/helpers/zod";
 import { ResponseInputItem } from "openai/resources/responses/responses.mjs";
 
 export class ItemRepository {
-    private readonly client: OpenAI
-    private readonly modelName: string;
-    private readonly embeddingModelName: string;
 
     constructor(
         private readonly db: DB,
-    ) {
-        const [client, modelName, embeddingModelName] = process.env.USE_AZURE === "true" ? getAzureClient() : getClient()
-        this.client = client as OpenAI
-        this.embeddingModelName = embeddingModelName
-        this.modelName = modelName
+        private readonly client: OpenAI,
+        private readonly embeddingModelName: string,
+        private readonly modelName: string
+    ) { }
 
-    }
-
-    async insert(item: Item): Promise<Item> {
+    async insert(item: Item, sectionId: number, desiredAttributeKeys: Set<string>): Promise<Item> {
+        item.sectionId = sectionId
         const parseResult = createInsertSchema(itemTable).safeParse(item);
-        if (!parseResult.success)
+        if (!parseResult.success) {
+            console.error("ItemRepository: Invalid item data:", parseResult.error);
             throw new Error("ItemRepository: Invalid item data:", parseResult.error);
+        }
 
         const result = await this.db.insert(itemTable).values(parseResult.data).returning();
         if (result.length === 0)
@@ -37,7 +33,7 @@ export class ItemRepository {
         item.id = id;
 
         const attributes: Array<ItemAttribute> = await this
-            .generateAttributes(item)
+            .generateAttributes(item, desiredAttributeKeys)
             .then((attrs) => this.generateAttributeEmbeddingsMany(attrs))
             .then((attrs) => this.insertAttributesMany(attrs, id))
             .catch((error) => {
@@ -70,10 +66,15 @@ export class ItemRepository {
         return attribute;
     }
 
-    private async generateAttributes(item: Item): Promise<Array<ItemAttribute>> {
+    private async generateAttributes(item: Item, desiredAttributeKeys: Set<string>): Promise<Array<ItemAttribute>> {
         const systemMessage: ResponseInputItem = {
-            role: "system",
-            content: `You are an expert in item classification. Your task is to generate attributes for the given item based on its title and description. The attributes should allow for searching and filtering items in a collection. Each attribute should have a name and a value, both of which are strings. The attributes should be relevant to the item and help in identifying its characteristics.`
+            role: "developer",
+            content: `You are an expert in classification. Your task is to generate attributes for the given subject based on its title and description. The attributes should allow for searching and filtering in a collection. Each attribute should have a name and a value, both of which are strings. The name should be one of ${Array.from(desiredAttributeKeys).join(", ")}, and the value should be a attribute of the subject. If the subject does not have a value for the attribute, write "Not Applicable" as the value.`,
+        }
+
+        const itemMessage: ResponseInputItem = {
+            role: "user",
+            content: `Item title: ${item.title}\nItem description: ${item.description}`
         }
         const attributeSchema = z.object({
             attributes: z.array(z.object({
@@ -83,7 +84,7 @@ export class ItemRepository {
         })
         const response = await this.client.responses.parse({
             model: this.modelName,
-            input: [systemMessage],
+            input: [systemMessage, itemMessage],
             text: {
                 format: zodTextFormat(attributeSchema, "attributeSchema"),
             },
@@ -149,8 +150,8 @@ export class ItemRepository {
             attr.itemId,
             attr.attributeKey,
             attr.attributeValue,
-            attr.keyEmbedding || null,
-            attr.valueEmbedding || null
+            null, // Dont read embeddings
+            null // Dont read embeddings
         ));
     }
 

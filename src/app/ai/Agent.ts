@@ -2,7 +2,7 @@ import OpenAI from 'openai'
 import { ChatRole } from "@/app/model/ChatRole"
 import { Message } from "@/app/model/Message"
 import { AzureOpenAI } from "openai/azure.js"
-import { SearchConfig, ItemCollection, Item } from "@/app/model/ItemDomain"
+import { SearchConfig } from "@/app/model/ItemDomain"
 import { addSearchTermTool, removeSearchTermTool, MyTools } from "./Tools";
 import { ResponseFunctionToolCall, ResponseOutputItem, ResponseOutputRefusal, ResponseOutputText } from "openai/resources/responses/responses.mjs";
 import { ResponseInputItem, Tool } from "openai/resources/responses/responses.js";
@@ -125,14 +125,21 @@ export class Agent {
     }
 
     async respond(messages: Array<Message>, currentSearchConfig: SearchConfig): Promise<[Array<Message>, SearchConfig]> {
+        const read = await this.itemService.getAllItemCollections()
+        if (read.length > 1 || read.length === 0) {
+            throw new AgentError("Expected exactly one item collection, but found " + read.length);
+        }
+        const itemCollection = read[0]
 
         const history: Array<any> = messages.map((msg: Message) => { return { role: msg.role, content: msg.content } })
 
         console.log(JSON.stringify(this.tools, null, 4))
 
         while (true) {
-            const collection = await this.itemService.search(currentSearchConfig)
-            const systemMessage = new Message(ChatRole.SYSTEM, `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to find suitable items.\nIf the users utterances are too broad to find suitable items, ask him to refine his intent.\n<SearchConfiguration>${JSON.stringify(currentSearchConfig)}</SearchConfiguration><SearchResults>${JSON.stringify(collection)}</SearchResults>`)
+            itemCollection.applySearchConfig(currentSearchConfig)
+
+            // await this.itemService.search(currentSearchConfig)
+            const systemMessage = new Message(ChatRole.DEVELOPER, `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to find suitable items.\nIf the users utterances are too broad to find suitable items, ask him to refine his intent.\n<SearchConfiguration>${currentSearchConfig.xml()}</SearchConfiguration><CompleteCollection>${itemCollection.allItems().map((item) => item.xml())}</CompleteCollection><DisplayedCollection>${itemCollection.searchResults.map((item) => item.xml())}</DisplayedCollection>`)
             history.push(systemMessage)
 
             console.debug("Current messages:", JSON.stringify(history, null, 4))
