@@ -4,18 +4,21 @@ import { z } from "zod";
 export class SearchConfig {
 
     public static schema = z.object({
-        queries: z.array(z.string()),
+        queries: z.set(z.string()),
         topK: z.number().optional().default(40)
     })
     constructor(
-        public queries: Array<string>,
+        public queries: Set<string>,
         public topK: number = 40
     ) { }
+
+    static copy(searchConfig: SearchConfig, queries: Set<string>) {
+        return new SearchConfig(queries, searchConfig.topK)
+    }
 
     static isSearchConfig(obj: any): obj is SearchConfig {
         return (
             obj.queries !== undefined &&
-            Array.isArray(obj.queries) &&
             obj.queries.every((q: any) => typeof q === "string")
         )
     }

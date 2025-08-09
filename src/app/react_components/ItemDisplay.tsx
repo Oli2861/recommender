@@ -27,9 +27,11 @@ const ItemCard = (({ item, queryCount }: { item: Item, queryCount: number }) => 
                     <Typography variant="body1" style={{ wordWrap: "break-word" }}>
                         {limitStringLength(item.title, 200)}
                     </Typography>
-                    <Typography variant="body1" style={{ wordWrap: "break-word" }}>
-                        ({item.weight}/{queryCount})
-                    </Typography>
+                    {queryCount > 0 &&
+                        <Typography variant="body1" style={{ wordWrap: "break-word" }}>
+                            ({item.weight}/{queryCount}) fulfilled
+                        </Typography>
+                    }
                 </Stack>
             }
             subtitle={
@@ -44,16 +46,18 @@ const ItemCard = (({ item, queryCount }: { item: Item, queryCount: number }) => 
 export default function ItemCollectionDisplay({
     collection,
     searchConfig,
+    onQueryDismiss,
     style
 }: {
     collection: ItemCollection,
     searchConfig: SearchConfig,
+    onQueryDismiss: (query: string) => void,
     style?: React.CSSProperties
 }) {
 
     return (
         <Stack sx={{ ...style }}>
-            <SearchDisplay searchConfig={searchConfig} />
+            <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} />
             <Typography variant="h5" >
                 {collection.title}
             </Typography>
@@ -72,7 +76,7 @@ export default function ItemCollectionDisplay({
                             <ListSubheader component="div">{section.title}</ListSubheader>
                         </ImageListItem>
                     )
-                    const items: Array<React.JSX.Element> = section.items.map((item: Item) => <ItemCard key={item.imgURL} item={item} />)
+                    const items: Array<React.JSX.Element> = section.items.map((item: Item) => <ItemCard key={item.imgURL} item={item} queryCount={searchConfig.queries.size} />)
                     return [sectionHeader, ...items]
                 })}
             </ImageList >
@@ -84,24 +88,26 @@ export function SimpleItemCollectionDisplay(
     {
         collection,
         searchConfig,
+        onQueryDismiss,
         style
     }: {
         collection: Array<Item>,
         searchConfig: SearchConfig,
+        onQueryDismiss: (query: string) => void,
         style?: React.CSSProperties
     }
 ) {
 
     return (
-        <Stack sx={{ ...style }}>
-            <SearchDisplay searchConfig={searchConfig} />
+        <Stack sx={{ ...style }} spacing={1}>
+            <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} />
             <ImageList
                 gap={8}
                 cols={3}
             >
                 {
                     collection.map((item: Item) =>
-                        <ItemCard key={item.imgURL} item={item} queryCount={searchConfig.queries.length} />
+                        <ItemCard key={item.imgURL} item={item} queryCount={searchConfig.queries.size} />
                     )
                 }
             </ImageList >

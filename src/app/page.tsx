@@ -16,7 +16,7 @@ export default function Home() {
     const inputAllowed = true
 
     const [collection, setCollection] = react.useState<ItemCollection | null>(null)
-    const [searchConfig, setFilterConfig] = react.useState<SearchConfig>(new SearchConfig([]))
+    const [searchConfig, setFilterConfig] = react.useState<SearchConfig>(new SearchConfig(new Set()))
     const [displayedItems, setDisplayedItems] = react.useState<Array<Item>>([])
 
 
@@ -54,6 +54,14 @@ export default function Home() {
             })
     }, [])
 
+    const onQueryDismiss = (query: string) => {
+        setFilterConfig((prev: SearchConfig) => {
+            const newQueries = prev.queries
+            newQueries.delete(query)
+            return SearchConfig.copy(searchConfig, newQueries)
+        })
+    }
+
     react.useEffect(() => {
         /*
         async function updateSearchResults() {
@@ -61,7 +69,7 @@ export default function Home() {
             setDisplayedItems(results)
             return results
         }
-
+    
         updateSearchResults()
             .then((results) => console.log("Search results updated to:", JSON.stringify(results)))
             .catch((error) => { console.error("Error while updating search results:", error) })
@@ -72,7 +80,12 @@ export default function Home() {
     }, [searchConfig])
 
     return (
-        <div>
+        <Grid
+            container
+            spacing={2}
+            height="99vh"
+            padding="1vh"
+        >
             {false &&
                 <Button
                     variant="contained"
@@ -81,34 +94,29 @@ export default function Home() {
                     Load Items
                 </Button>
             }
-            <Grid
-                container
-                spacing={2}
-                sx={{
-                    height: "100%",
-                }}
-            >
-                <Grid size={{ xs: 12, md: 4 }}>
-                    <Chat
-                        messages={messages}
-                        handleNewMessage={handleNewMessage}
-                        inputAllowed={inputAllowed}
+            <Grid size={{ xs: 12, md: 4 }}>
+                <Chat
+                    messages={messages}
+                    handleNewMessage={handleNewMessage}
+                    inputAllowed={inputAllowed}
+                    style={{
+                        height: "100%",
+                    }}
+                />
+            </Grid>
+            <Grid size={{ xs: 12, md: 8 }}>
+                {collection &&
+                    <SimpleItemCollectionDisplay
+                        collection={displayedItems}
+                        searchConfig={searchConfig}
                         style={{
-                            height: "100vh"
+                            height: "100%",
                         }}
+                        onQueryDismiss={onQueryDismiss}
                     />
-                </Grid>
-                <Grid size={{ xs: 12, md: 8 }}>
-                    {collection &&
-                        <SimpleItemCollectionDisplay
-                            collection={displayedItems}
-                            searchConfig={searchConfig}
-                            style={{ height: "100%" }}
-                        />
-                    }
-                </Grid>
-            </Grid >
-        </div>
+                }
+            </Grid>
+        </Grid >
     );
 }
 

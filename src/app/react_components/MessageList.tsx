@@ -94,7 +94,6 @@ export function ChatInputDisplay(
     return (
         <Box
             sx={style}
-            margin="1vh"
         >
             <TextField
                 id="outlined-multiline-flexible"
