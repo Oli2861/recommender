@@ -2,40 +2,106 @@ import Fuse, { FuseResult } from "fuse.js"
 import { z } from "zod";
 
 export class SearchConfig {
-    public queries: Array<string>
+
     public static schema = z.object({
-        queries: z.array(z.string())
+        queries: z.preprocess(
+            (val) => Array.isArray(val) ? new Set(val as string[]) : val,
+            z.set(z.string())
+        ),
+        topK: z.number().optional().default(40)
     })
-    constructor(queries: Array<string>) {
-        this.queries = queries
+    constructor(
+        public queries: Set<string>,
+        public topK: number = 40
+    ) { }
+
+    public toJSON() {
+        console.log("called")
+        return {
+            queries: Array.from(this.queries),
+            topK: this.topK
+        }
+    }
+
+    static copy(searchConfig: SearchConfig, queries: Set<string>) {
+        return new SearchConfig(queries, searchConfig.topK)
     }
 
     static isSearchConfig(obj: any): obj is SearchConfig {
         return (
             obj.queries !== undefined &&
-            Array.isArray(obj.queries) &&
             obj.queries.every((q: any) => typeof q === "string")
         )
+    }
+
+    xml(): string {
+        return `<searchConfig><queries>${Array.from(this.queries).map(q => `<query>${q}</query>`).join("")}</queries><topK>${this.topK}</topK></searchConfig>`;
+    }
+
+    static validate(obj: any): SearchConfig {
+        const parseResult = SearchConfig.schema.safeParse(obj);
+        if (!parseResult.success) {
+            throw new Error(`Invalid SearchConfig format: ${parseResult.error.message}`);
+        }
+        return new SearchConfig(
+            parseResult.data.queries,
+            parseResult.data.topK
+        );
+    }
+}
+
+export class ItemAttribute {
+    public static schema = z.object({
+        id: z.number(),
+        itemId: z.number(),
+        attributeKey: z.string(),
+        attributeValue: z.string(),
+        keyEmbedding: z.array(z.number()).optional().nullable().default(null),
+        valueEmbedding: z.array(z.number()).optional().nullable().default(null)
+    })
+
+    constructor(
+        public id: number | null = null,
+        public itemId: number | null = null,
+        public readonly attributeKey: string,
+        public readonly attributeValue: string,
+        public keyEmbedding: number[] | null = null,
+        public valueEmbedding: number[] | null = null
+    ) {
+    }
+
+    xml(): string {
+        return `<attribute><key>${this.attributeKey}</key><value>${this.attributeValue}</value></attribute>`;
     }
 }
 
 export class Item {
-    public readonly title: string
-    public readonly description: string
-    public readonly imgURL: string
-    public weight: number
+
     public static schema = z.object({
+        id: z.number().optional().nullable().default(null),
         title: z.string(),
         description: z.string(),
         imgURL: z.string(),
-        weight: z.number()
+        weight: z.number().optional().default(0),
+        attributes: z.array(ItemAttribute.schema).optional().default([]),
+        sectionId: z.number().optional().nullable().default(null)
     })
 
-    constructor(title: string, description: string, imgURL: string) {
-        this.title = title
-        this.description = description
-        this.imgURL = imgURL
-        this.weight = 0
+    constructor(
+        public id: number | null = null,
+        public readonly title: string,
+        public readonly description: string,
+        public readonly imgURL: string,
+        public weight: number = 0,
+        public attributes: Array<ItemAttribute> = [],
+        public sectionId: number | null = null
+    ) {
+    }
+
+    xml(includeAttributes: boolean = false): string {
+        return includeAttributes ?
+            `<item><title>${this.title}</title><description>${this.description}</description><attributes>${this.attributes.map(attr => attr.xml()).join("")}</attributes><weight>${this.weight}</weight></item>`
+            : `<item><title>${this.title}</title><description>${this.description}</description><weight>${this.weight}</weight></item>`
     }
 
     static isItem(obj: any): obj is Item {
@@ -48,45 +114,92 @@ export class Item {
             typeof obj.imgURL === "string"
         )
     }
+
+    static validate(obj: any): Item {
+        const parseResult = Item.schema.safeParse(obj);
+        if (!parseResult.success) {
+            throw new Error(`Invalid Item format: ${parseResult.error.message}`);
+        }
+        return new Item(
+            parseResult.data.id,
+            parseResult.data.title,
+            parseResult.data.description,
+            parseResult.data.imgURL,
+            parseResult.data.weight,
+            parseResult.data.attributes.map(attr => new ItemAttribute(
+                attr.id,
+                attr.itemId,
+                attr.attributeKey,
+                attr.attributeValue,
+                attr.keyEmbedding,
+                attr.valueEmbedding
+            )),
+            parseResult.data.sectionId
+        );
+    }
 }
 
-
 export class ItemCollectionSection {
-    public readonly title: string
-    public readonly entries: Array<Item>
     public static schema = z.object({
+        id: z.number().optional().nullable().default(null),
         title: z.string(),
-        entries: z.array(Item.schema)
+        description: z.string(),
+        collectionId: z.number().optional().nullable().default(null),
+        items: z.array(Item.schema)
     })
 
-    constructor(title: string, entries: Array<Item>) {
-        this.title = title
-        this.entries = entries
-    }
+    constructor(
+        public id: number | null = null,
+        public readonly title: string,
+        public readonly description: string,
+        public collectionId: number | null = null,
+        public items: Array<Item>
+    ) { }
 
     static isItemCollectionSection(obj: any): obj is ItemCollectionSection {
         return (
             obj.title !== undefined &&
             typeof obj.title === "string" &&
+            obj.description !== undefined &&
+            typeof obj.description === "string" &&
             Array.isArray(obj.entries) &&
             obj.entries.every((entry: any) => Item.isItem(entry))
         )
+    }
+
+    static validate(obj: any): ItemCollectionSection {
+        const parseResult = ItemCollectionSection.schema.safeParse(obj);
+        if (!parseResult.success)
+            throw new Error(`Invalid ItemCollectionSection format: ${parseResult.error.message}`);
+        return new ItemCollectionSection(
+            parseResult.data.id,
+            parseResult.data.title,
+            parseResult.data.description,
+            parseResult.data.collectionId,
+            parseResult.data.items.map(entry => Item.validate(entry))
+        );
+    }
+
+    xml(): string {
+        return `<section><title>${this.title}</title><description>${this.description}</description><items>${this.items.map(item => item.xml()).join("")}</items></section>`;
     }
 
 }
 
 export class ItemCollection {
     public static schema = z.object({
+        id: z.number().optional().nullable().default(null),
         title: z.string(),
+        description: z.string(),
         sections: z.array(ItemCollectionSection.schema),
-        sectionsRaw: z.array(ItemCollectionSection.schema)
     })
 
     constructor(
+        public id: number | null = null,
         public readonly title: string,
-        public readonly sectionsRaw: Array<ItemCollectionSection>,
-        public sections: Array<ItemCollectionSection>
-
+        public readonly description: string,
+        public sections: Array<ItemCollectionSection>,
+        public searchResults: Array<Item> = []
     ) {
     }
 
@@ -94,30 +207,58 @@ export class ItemCollection {
         return (
             obj.title !== undefined &&
             typeof obj.title === "string" &&
+            obj.description !== undefined &&
+            typeof obj.description === "string" &&
             Array.isArray(obj.sections) &&
             obj.sections.every((section: any) => ItemCollectionSection.isItemCollectionSection(section))
         )
     }
 
-    static applyFilter(searchConfig: SearchConfig, collection: ItemCollection) {
-        collection.sections = collection.sectionsRaw.map((section: ItemCollectionSection) => {
-            return filterSection(searchConfig, section)
-        })
+    static validate(obj: any): ItemCollection {
+        const parseResult = ItemCollection.schema.safeParse(obj);
+        if (!parseResult.success)
+            throw new Error(`Invalid ItemCollection format: ${parseResult.error.message} at ${JSON.stringify(obj)}`);
+        return new ItemCollection(
+            parseResult.data.id,
+            parseResult.data.title,
+            parseResult.data.description,
+            parseResult.data.sections.map(section => ItemCollectionSection.validate(section)),
+        );
+    }
+
+    allItems(): Array<Item> {
+        return this.sections.flatMap(section => section.items);
+    }
+
+    xml(): string {
+        return `<collection><title>${this.title}</title><description>${this.description}</description><sections>${this.sections.map(section => section.xml()).join("")}</sections></collection>`;
+    }
+
+    applySearchConfig(searchConfig: SearchConfig): Array<Item> {
+        const items = this.sections.flatMap(section => section.items);
+        this.searchResults = applySearchConfig(searchConfig, items);
+        return this.searchResults
     }
 
 }
 
-export function filterSection(searchConfig: SearchConfig, section: ItemCollectionSection): ItemCollectionSection {
-    // const newEntries = this.entries.filter(item => item.isFiltererd(searchConfig))
+function resetWeights(items: Array<Item>): void {
+    items.forEach(item => {
+        item.weight = 0;
+    })
+}
+export function applySearchConfig(searchConfig: SearchConfig, items: Array<Item>): Array<Item> {
+    resetWeights(items);
+
     const fuse: Fuse<Item> = new Fuse(
-        section.entries,
+        items,
         {
             keys: ["title", "description"],
             includeScore: true,
         }
     )
 
-    const all: Set<Item> = new Set()
+    const all: Set<Item> = new Set(items)
     for (const filter of searchConfig.queries) {
         const res: Array<FuseResult<Item>> = fuse.search(filter)
         const items = res.map(r => r.item)
@@ -132,6 +273,5 @@ export function filterSection(searchConfig: SearchConfig, section: ItemCollectio
         })
     }
 
-    const results = Array.from(all).sort((a: Item, b: Item) => a.weight - b.weight)
-    return new ItemCollectionSection(section.title, results)
+    return Array.from(all).sort((a: Item, b: Item) => b.weight - a.weight)
 }

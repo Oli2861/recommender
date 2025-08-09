@@ -1,20 +1,15 @@
 import { Message } from "./Message"
-import { SearchConfig, ItemCollection } from "./ItemDomain"
+import { SearchConfig } from "./ItemDomain"
 import { z } from "zod"
 
-export class BackendRequest{
-    public messages: Array<Message>
-    public collection: ItemCollection
-    public searchConfig: SearchConfig
+export class BackendRequest {
     public static schema = z.object({
         messages: z.array(Message.schema),
-        collection: ItemCollection.schema,
         searchConfig: SearchConfig.schema
     })
 
-    constructor(messages: Array<Message>, collection: ItemCollection, searchConfig: SearchConfig) {
-        this.messages = messages
-        this.collection = collection
-        this.searchConfig = searchConfig
-    }
+    constructor(
+        public messages: Array<Message>,
+        public searchConfig: SearchConfig
+    ) { }
 }
