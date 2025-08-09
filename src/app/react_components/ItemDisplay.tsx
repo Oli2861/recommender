@@ -5,7 +5,8 @@ import { limitStringLength } from "../utils/StringUtils";
 import SearchDisplay from "./SearchDisplay";
 
 // TODO: Replace localhost with the actual API endpoint
-const ItemCard = React.memo(({ item }: { item: Item }) => (
+// const ItemCard = React.memo(({ item, queryCount }: { item: Item, queryCount: number }) => (
+const ItemCard = (({ item, queryCount }: { item: Item, queryCount: number }) => (
     <ImageListItem
         rows={1}
         cols={1}
@@ -22,9 +23,16 @@ const ItemCard = React.memo(({ item }: { item: Item }) => (
         />
         <ImageListItemBar
             title={
-                <Typography variant="body1" style={{ wordWrap: "break-word" }}>
-                    {limitStringLength(item.title, 200)}
-                </Typography>
+                <Stack direction="row" spacing={1} >
+                    <Typography variant="body1" style={{ wordWrap: "break-word" }}>
+                        {limitStringLength(item.title, 200)}
+                    </Typography>
+                    {queryCount > 0 &&
+                        <Typography variant="body1" style={{ wordWrap: "break-word" }}>
+                            ({item.weight}/{queryCount}) fulfilled
+                        </Typography>
+                    }
+                </Stack>
             }
             subtitle={
                 <Typography variant="body2" style={{ wordWrap: "break-word" }}>
@@ -38,16 +46,18 @@ const ItemCard = React.memo(({ item }: { item: Item }) => (
 export default function ItemCollectionDisplay({
     collection,
     searchConfig,
+    onQueryDismiss,
     style
 }: {
     collection: ItemCollection,
     searchConfig: SearchConfig,
+    onQueryDismiss: (query: string) => void,
     style?: React.CSSProperties
 }) {
 
     return (
         <Stack sx={{ ...style }}>
-        <SearchDisplay searchConfig={searchConfig} />
+            <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} />
             <Typography variant="h5" >
                 {collection.title}
             </Typography>
@@ -66,10 +76,40 @@ export default function ItemCollectionDisplay({
                             <ListSubheader component="div">{section.title}</ListSubheader>
                         </ImageListItem>
                     )
-                    const items: Array<React.JSX.Element> = section.entries.map((item: Item) => <ItemCard key={item.imgURL} item={item} />)
+                    const items: Array<React.JSX.Element> = section.items.map((item: Item) => <ItemCard key={item.imgURL} item={item} queryCount={searchConfig.queries.size} />)
                     return [sectionHeader, ...items]
-                    return items
                 })}
+            </ImageList >
+        </Stack>
+    )
+}
+
+export function SimpleItemCollectionDisplay(
+    {
+        collection,
+        searchConfig,
+        onQueryDismiss,
+        style
+    }: {
+        collection: Array<Item>,
+        searchConfig: SearchConfig,
+        onQueryDismiss: (query: string) => void,
+        style?: React.CSSProperties
+    }
+) {
+
+    return (
+        <Stack sx={{ ...style }} spacing={1}>
+            <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} />
+            <ImageList
+                gap={8}
+                cols={3}
+            >
+                {
+                    collection.map((item: Item) =>
+                        <ItemCard key={item.imgURL} item={item} queryCount={searchConfig.queries.size} />
+                    )
+                }
             </ImageList >
         </Stack>
     )
