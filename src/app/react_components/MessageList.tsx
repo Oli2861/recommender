@@ -1,8 +1,8 @@
 import react from "react";
-import { Box, Grid, List, ListItem, TextField, Typography } from "@mui/material";
+import { Box, Grid, List, ListItem, TextField } from "@mui/material";
 import { Message } from "../model/Message";
 import { ChatRole } from "../model/ChatRole";
-import Markdown from "react-markdown";
+import MuiMarkdown from 'mui-markdown';
 
 function resolveColor(authorId: string): string {
     switch (authorId) {
@@ -26,8 +26,19 @@ export function MessageList(
         style: any
     }
 ) {
+    const listRef = react.useRef<HTMLDivElement>(null);
+    // Scroll to the bottom of the list whenever messages change
+    react.useEffect(() => {
+        if (listRef.current) {
+            listRef.current.scrollTop = listRef.current.scrollHeight;
+        }
+    }, [messages.length]);
+
+
     return (
         <Box
+            ref={listRef}
+            marginY={1}
             sx={{
                 overflow: "auto",
                 ...style
@@ -63,9 +74,17 @@ export function MessageList(
 
 function MessageDisplay({ message }: { message: Message }) {
     return (
-        <Typography variant="body1">
-            {message.content}
-        </Typography >
+        <Grid
+            padding={1}
+            container
+            spacing={1}
+        >
+            <Grid >
+                <MuiMarkdown>
+                    {message.content}
+                </MuiMarkdown>
+            </Grid>
+        </Grid>
     )
 }
 

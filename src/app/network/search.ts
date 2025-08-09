@@ -1,4 +1,4 @@
-import { Item, ItemAttribute, SearchConfig } from "../model/ItemDomain";
+import { Item, SearchConfig } from "../model/ItemDomain";
 import { z } from "zod";
 
 export async function search(searchConfig: SearchConfig): Promise<Array<Item>> {

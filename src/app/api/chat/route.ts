@@ -11,7 +11,7 @@ export async function POST(
     const validatedRequest = BackendRequest.schema.safeParse(payload)
     if (!validatedRequest.success) {
         console.error(
-            `Invalid request body: ${validatedRequest.error.message} - Payload: ${JSON.stringify(payload, null, 4)}`
+            `chat post: Received invalid request body: ${validatedRequest.error.message} - Payload: ${JSON.stringify(payload, null, 4)}`
         )
         return new Response(
             `Invalid request body: ${validatedRequest.error.message} - Payload: ${JSON.stringify(payload, null, 4)}`,
@@ -32,10 +32,11 @@ export async function POST(
     )
 
     const response = new BackendResponse(newMessages, newSearchConfig)
-    console.log(`Response: ${JSON.stringify(response, null, 4)}`)
+    const responseStr = JSON.stringify(response, null, 4)
+    console.log(`Response: ${responseStr}`)
 
     return new Response(
-        JSON.stringify(response),
+        responseStr,
         {
             status: 200,
             headers: { "Content-Type": "application/json" }

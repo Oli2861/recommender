@@ -94,17 +94,16 @@ export default function Home() {
                     Load Items
                 </Button>
             }
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, md: 5 }}>
                 <Chat
                     messages={messages}
                     handleNewMessage={handleNewMessage}
                     inputAllowed={inputAllowed}
                     style={{
-                        height: "100%",
                     }}
                 />
             </Grid>
-            <Grid size={{ xs: 12, md: 8 }}>
+            <Grid size={{ xs: 12, md: 7 }}>
                 {collection &&
                     <SimpleItemCollectionDisplay
                         collection={displayedItems}

@@ -4,13 +4,24 @@ import { z } from "zod";
 export class SearchConfig {
 
     public static schema = z.object({
-        queries: z.set(z.string()),
+        queries: z.preprocess(
+            (val) => Array.isArray(val) ? new Set(val as string[]) : val,
+            z.set(z.string())
+        ),
         topK: z.number().optional().default(40)
     })
     constructor(
         public queries: Set<string>,
         public topK: number = 40
     ) { }
+
+    public toJSON() {
+        console.log("called")
+        return {
+            queries: Array.from(this.queries),
+            topK: this.topK
+        }
+    }
 
     static copy(searchConfig: SearchConfig, queries: Set<string>) {
         return new SearchConfig(queries, searchConfig.topK)
@@ -24,7 +35,7 @@ export class SearchConfig {
     }
 
     xml(): string {
-        return `<searchConfig><queries>${this.queries.map(q => `<query>${q}</query>`).join("")}</queries><topK>${this.topK}</topK></searchConfig>`;
+        return `<searchConfig><queries>${Array.from(this.queries).map(q => `<query>${q}</query>`).join("")}</queries><topK>${this.topK}</topK></searchConfig>`;
     }
 
     static validate(obj: any): SearchConfig {
@@ -87,8 +98,10 @@ export class Item {
     ) {
     }
 
-    xml(): string {
-        return `<item><title>${this.title}</title><description>${this.description}</description><attributes>${this.attributes.map(attr => attr.xml()).join("")}</attributes><weight>${this.weight}</weight></item>`
+    xml(includeAttributes: boolean = false): string {
+        return includeAttributes ?
+            `<item><title>${this.title}</title><description>${this.description}</description><attributes>${this.attributes.map(attr => attr.xml()).join("")}</attributes><weight>${this.weight}</weight></item>`
+            : `<item><title>${this.title}</title><description>${this.description}</description><weight>${this.weight}</weight></item>`
     }
 
     static isItem(obj: any): obj is Item {

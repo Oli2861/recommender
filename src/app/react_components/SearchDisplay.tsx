@@ -1,21 +1,23 @@
-import { Chip, Stack, Typography } from "@mui/material";
+import { Chip, Grid, Typography } from "@mui/material";
 import { SearchConfig } from "../model/ItemDomain";
 
 export default function SearchDisplay(
     { searchConfig, onQueryDismiss }:
         { searchConfig: SearchConfig, onQueryDismiss: (query: string) => void }
 ) {
-    if(searchConfig.queries.size === 0)
+    if (searchConfig.queries.size === 0)
         return null
     return (
         searchConfig.queries.size > 0 ? (
-            <Stack direction="row" spacing={1}>
+            <Grid container spacing={1}>
                 {
                     Array.from(searchConfig.queries).map(
-                        (q) => <SearchQueryDisplay key={q} query={q} onQueryDismiss={onQueryDismiss} />
+                        (q) => <Grid key={q} >
+                            <SearchQueryDisplay query={q} onQueryDismiss={onQueryDismiss} />
+                        </Grid>
                     )
                 }
-            </Stack>
+            </Grid>
         ) : (
             <Typography
                 variant="body1"

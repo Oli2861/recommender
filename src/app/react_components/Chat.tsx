@@ -6,7 +6,7 @@ export default function Chat(
     {
         messages,
         handleNewMessage,
-        inputAllowed ,
+        inputAllowed,
         style
     }:
         {
@@ -19,7 +19,7 @@ export default function Chat(
     return (
         <Stack
             sx={{
-                margin: "0vh",
+                height: "98vh",
                 boxSizing: "border-box", // makes sure the height includes the padding
                 overflow: "hidden",
                 ...style

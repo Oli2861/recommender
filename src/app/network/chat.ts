@@ -28,7 +28,7 @@ export default async function getResponse(
             console.debug("Response body:", JSON.stringify(body, null, 4));
             throw Error("Invalid response format");
         }
-        return parsedBody.data as BackendResponse;
+        return new BackendResponse(parsedBody.data.messages, SearchConfig.validate(parsedBody.data.searchConfig))
     } catch (error) {
         console.error("Failed to parse response:", error);
         throw error;

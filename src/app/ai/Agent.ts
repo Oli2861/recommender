@@ -3,7 +3,7 @@ import { ChatRole } from "@/app/model/ChatRole"
 import { Message } from "@/app/model/Message"
 import { AzureOpenAI } from "openai/azure.js"
 import { SearchConfig } from "@/app/model/ItemDomain"
-import { addSearchTermTool, removeSearchTermTool, MyTools } from "./Tools";
+import { addSearchTermTool, removeSearchTermTool, MyTools, addMultipleSearchTermsTool } from "./Tools";
 import { ResponseFunctionToolCall, ResponseOutputItem, ResponseOutputRefusal, ResponseOutputText } from "openai/resources/responses/responses.mjs";
 import { ResponseInputItem, Tool } from "openai/resources/responses/responses.js";
 import { ItemService } from '../api/service/ItemService'
@@ -84,7 +84,7 @@ export class Agent {
         const [client, modelName, embeddingModelName] = process.env.USE_AZURE === "true" ? getAzureClient() : getClient()
         this.client = client as OpenAI
         this.modelName = modelName
-        this.tools = [addSearchTermTool, removeSearchTermTool];
+        this.tools = [addSearchTermTool, addMultipleSearchTermsTool, removeSearchTermTool];
         this.toolSchemas = new Array()
         this.tools.map((tool: MyTools) => tool.schema).forEach((toolSchema: Tool) => this.toolSchemas.push(toolSchema))
     }
@@ -103,7 +103,7 @@ export class Agent {
 
         try {
             const args: any = JSON.parse(toolCall.arguments)
-            if (tool.name === "addSearchTerm" || tool.name === "removeSearchTerm")
+            if (tool.name === "addSearchTerm" || tool.name === "removeSearchTerm" || tool.name === "addMultipleSearchTerms")
                 args.searchConfig = searchConfig
 
             console.debug(`Executing tool ${toolName} with arguments:`, args);
@@ -133,13 +133,10 @@ export class Agent {
 
         const history: Array<any> = messages.map((msg: Message) => { return { role: msg.role, content: msg.content } })
 
-        console.log(JSON.stringify(this.tools, null, 4))
-
         while (true) {
             itemCollection.applySearchConfig(currentSearchConfig)
 
-            // await this.itemService.search(currentSearchConfig)
-            const systemMessage = new Message(ChatRole.DEVELOPER, `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to find suitable items.\nIf the users utterances are too broad to find suitable items, ask him to refine his intent.\n<SearchConfiguration>${currentSearchConfig.xml()}</SearchConfiguration><CompleteCollection>${itemCollection.allItems().map((item) => item.xml())}</CompleteCollection><DisplayedCollection>${itemCollection.searchResults.map((item) => item.xml())}</DisplayedCollection>`)
+            const systemMessage = new Message(ChatRole.DEVELOPER, `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to **order** suitable items. Make sure that your queries lead to an ordering of the items that help the user to find suitable items fast (i.e. most relevant first).\n<SearchConfiguration>${currentSearchConfig.xml()}</SearchConfiguration><Collection>${itemCollection.allItems().map((item) => item.xml())}</Collection><CollectionWithOrdering>${itemCollection.searchResults.map((item) => item.xml())}</CollectionWithOrdering>`)
             history.push(systemMessage)
 
             console.debug("Current messages:", JSON.stringify(history, null, 4))
@@ -175,52 +172,4 @@ export class Agent {
         }
 
     }
-    /*
-
-    async getDesirableProperties(messages: Array<Message>, currentSearchConfig: SearchConfig, collection: ItemCollection): Promise<SearchConfig> {
-        const KeywordCollection = z.object({
-            keywords: z.array(z.string())
-        })
-        const systemMessage = new Message(ChatRole.SYSTEM, `Background:A query is a keyword, desirable should include.\nTask: Derive a list of relevant keyword **query** the available items.\nCurrent queries: ${JSON.stringify(currentSearchConfig)}\nCurrently display: ${JSON.stringify(collection)}`)
-        // const systemMessage = new Message(ChatRole.SYSTEM, `Task: Derive a list of relevant keyword to narrow down the users search`)
-
-        const response = await this.client.responses.parse({
-            model: this.modelName,
-            input: [...messages, systemMessage],
-            text: {
-                format: zodTextFormat(KeywordCollection, "keyword_collection"),
-            },
-        })
-
-        const parsedResponse = response.output_parsed
-        if (!parsedResponse || !Array.isArray(parsedResponse.keywords)) {
-            throw new AgentError("Failed to parse response from Azure OpenAI");
-        }
-        return new SearchConfig(parsedResponse.keywords)
-    }
-
-    async chatResponse(messages: Array<Message>, currentSearchConfig: SearchConfig, collection: ItemCollection): Promise<Message> {
-        if (this.modelName === undefined)
-            throw new Error("AZURE_OPENAI_LLM_DEPLOYMENT_NAME_gpt_4o is not set")
-
-        const systemMessage = new Message(ChatRole.SYSTEM, `Current queries (Assistant-provided): ${JSON.stringify(currentSearchConfig)}\nCurrently display: ${JSON.stringify(collection)}`)
-        const completion: ChatCompletion = await this.client.chat.completions.create(
-            {
-                model: this.modelName,
-                messages: [...messages, systemMessage]
-            }
-        )
-
-        const firstChoice = completion.choices[0].message.content
-        if (firstChoice === null) {
-            console.error("getResponse: Didnt get a chat completion back")
-            throw new AgentError("Didnt get a chat completion back")
-        }
-        if (typeof firstChoice !== "string") {
-            console.error("getResponse: Didnt get a string back")
-            throw new AgentError("Didnt get a string back")
-        }
-        return new Message(ChatRole.ASSISTANT, firstChoice)
-    }
-    */
 }

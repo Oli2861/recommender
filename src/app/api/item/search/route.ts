@@ -1,7 +1,5 @@
 import { SearchConfig } from "@/app/model/ItemDomain"
-import { db } from "../../persistence/databaseClient";
 import { ItemService } from "../../service/ItemService"
-import { ItemRepository } from "../../persistence/ItemRepository"
 
 export async function POST(request: Request) {
     if (request.method !== 'POST') {
