@@ -15,13 +15,15 @@ export async function GET(request: Request) {
     // See if a path variable is provided
     const url = new URL(request.url)
     const id: string | null = url.searchParams.get("id")
+    const title: string | null = url.searchParams.get("title")
 
     const service = ItemService.factory()
 
     // Answer based on the presence of a id to search for
+    let retVal: ItemCollection | Array<ItemCollection> | null
     if (id) {
-        const item = await service.getById(parseInt(id))
-        if (!item) {
+        retVal = await service.getById(parseInt(id))
+        if (!retVal) {
             return new Response(
                 `Item with id ${id} not found`,
                 {
@@ -30,17 +32,26 @@ export async function GET(request: Request) {
                 }
             )
         }
-        return new Response(
-            JSON.stringify(item),
-            {
-                headers: { "Content-Type": "application/json" }
-            }
-        )
+    } else if (title) {
+        retVal = await service.getByTitle(title)
+        if (!retVal) {
+            return new Response(
+                `Item with title ${title} not found`,
+                {
+                    status: 404,
+                    headers: { "Content-Type": "text/plain" }
+                }
+            )
+        }
+    } else {
+        retVal = await service.getAllItemCollections()
     }
 
-    const items = await service.getAllItemCollections()
+    if (!retVal)
+        throw new Error("Illegal state")
+
     return new Response(
-        JSON.stringify(items),
+        JSON.stringify(retVal),
         {
             headers: { "Content-Type": "application/json" }
         }
