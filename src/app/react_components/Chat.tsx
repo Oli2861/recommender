@@ -19,7 +19,6 @@ export default function Chat(
     return (
         <Stack
             sx={{
-                height: "98vh",
                 boxSizing: "border-box", // makes sure the height includes the padding
                 overflow: "hidden",
                 ...style

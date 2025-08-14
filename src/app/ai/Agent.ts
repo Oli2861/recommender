@@ -124,12 +124,16 @@ export class Agent {
         }
     }
 
-    async respond(messages: Array<Message>, currentSearchConfig: SearchConfig): Promise<[Array<Message>, SearchConfig]> {
-        const read = await this.itemService.getAllItemCollections()
-        if (read.length > 1 || read.length === 0) {
-            throw new AgentError("Expected exactly one item collection, but found " + read.length);
-        }
-        const itemCollection = read[0]
+    async respond(
+        messages: Array<Message>,
+        currentSearchConfig: SearchConfig,
+        selectedCollectionId: number | null
+    ): Promise<[Array<Message>, SearchConfig]> {
+        if(selectedCollectionId === null)
+            throw new AgentError("Selected collection ID is null. Please provide a valid collection ID.");
+        const itemCollection = await this.itemService.getById(selectedCollectionId);
+        if (!itemCollection)
+            throw new AgentError(`Item collection with ID ${selectedCollectionId} not found.`);
 
         const history: Array<any> = messages.map((msg: Message) => { return { role: msg.role, content: msg.content } })
 

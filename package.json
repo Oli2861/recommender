@@ -1,40 +1,48 @@
 {
-  "name": "recommender",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
-  },
-  "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
-    "@mui/material": "^7.2.0",
-    "@next/env": "^15.4.1",
-    "dotenv": "^17.2.1",
-    "drizzle-orm": "^0.44.4",
-    "drizzle-zod": "^0.8.2",
-    "fuse.js": "^7.1.0",
-    "mui-markdown": "^2.0.3",
-    "next": "15.4.1",
-    "openai": "^5.10.1",
-    "pg": "^8.16.3",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "@types/node": "^20",
-    "@types/pg": "^8.15.5",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "drizzle-kit": "^0.31.4",
-    "eslint": "^9",
-    "eslint-config-next": "15.4.1",
-    "tsx": "^4.20.3",
-    "typescript": "^5"
-  }
+    "type": "module",
+    "name": "recommender",
+    "version": "0.1.0",
+    "private": true,
+    "compilerOptions": {
+        "esModuleInterop": true
+    },
+    "scripts": {
+        "dev": "next dev --turbopack",
+        "build": "next build",
+        "start": "next start",
+        "lint": "next lint",
+        "db:initialize": "drizzle-kit push --env production",
+        "data:generate": "tsx ./src/scripts/generateDataset.ts"
+    },
+    "dependencies": {
+        "@emotion/react": "^11.14.0",
+        "@emotion/styled": "^11.14.1",
+        "@mui/material": "^7.2.0",
+        "@next/env": "^15.4.1",
+        "dotenv": "^17.2.1",
+        "drizzle-orm": "^0.44.4",
+        "drizzle-zod": "^0.8.2",
+        "fuse.js": "^7.1.0",
+        "mui-markdown": "^2.0.3",
+        "next": "15.4.1",
+        "openai": "^5.10.1",
+        "pg": "^8.16.3",
+        "react": "19.1.0",
+        "react-dom": "19.1.0",
+        "serpapi": "^2.2.1",
+        "zod": "^3.25.76"
+    },
+    "devDependencies": {
+        "@eslint/eslintrc": "^3",
+        "@types/node": "^20.19.10",
+        "@types/pg": "^8.15.5",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "drizzle-kit": "^0.31.4",
+        "eslint": "^9",
+        "eslint-config-next": "15.4.1",
+        "ts-node": "^10.9.2",
+        "tsx": "^4.20.4",
+        "typescript": "^5"
+    }
 }

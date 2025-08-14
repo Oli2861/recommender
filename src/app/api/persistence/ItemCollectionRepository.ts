@@ -117,4 +117,49 @@ export class ItemCollectionRepository {
 
         return ItemCollection.validate(result)
     }
+    public async getByTitle(title: string): Promise<Array<ItemCollection>> {
+        const result = await this.db.query.itemCollectionTable.findMany({
+            where: eq(itemCollectionTable.title, title),
+            with: {
+                sections: {
+                    columns: {
+                        id: true,
+                        title: true,
+                        description: true,
+                        collectionId: true,
+                    },
+                    with: {
+                        items: {
+                            columns: {
+                                id: true,
+                                title: true,
+                                description: true,
+                                imgURL: true,
+                                sectionId: true,
+                            },
+                            with: {
+                                attributes: {
+                                    columns: {
+                                        id: true,
+                                        itemId: true,
+                                        attributeKey: true,
+                                        attributeValue: true,
+                                        keyEmbedding: false,
+                                        valueEmbedding: false,
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        if (!result) {
+            console.log(`ItemCollection with title ${title} not found`);
+            return [];
+        }
+
+        return result.map((r) => ItemCollection.validate(r))
+    }
 }

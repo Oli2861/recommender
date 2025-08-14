@@ -1,8 +1,18 @@
 import { ItemCollection, ItemCollectionSection } from "../model/ItemDomain";
 
-export default async function getDataFromJson(): Promise<ItemCollection> {
+export default async function getDataFromJson(collectionName: string): Promise<ItemCollection> {
 
-    const response = await fetch("http://localhost:3000/resources/data.json",
+    const nameToFileMapping: Record<string, string> = {
+        "Candidates": "data.json",
+        "Essential Home Improvement Tools and Materials": "itemCollection.json"
+    }
+
+    if (!(collectionName in nameToFileMapping)) {
+        throw new Error(`Collection name "${collectionName}" is not recognized.`);
+    }
+    const fileName = nameToFileMapping[collectionName];
+
+    const response = await fetch("http://localhost:3000/resources/" + fileName,
         {
             method: "GET",
             headers: {

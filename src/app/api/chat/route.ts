@@ -21,14 +21,15 @@ export async function POST(
             }
         )
     }
-    const { messages, searchConfig } = validatedRequest.data
+    const { messages, searchConfig, selectedCollectionId } = validatedRequest.data
 
 
     const agent = new Agent(ItemService.factory())
 
     const [newMessages, newSearchConfig] = await agent.respond(
         messages,
-        SearchConfig.validate(searchConfig)
+        SearchConfig.validate(searchConfig),
+        selectedCollectionId
     )
 
     const response = new BackendResponse(newMessages, newSearchConfig)

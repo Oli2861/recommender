@@ -5,13 +5,14 @@ import { BackendResponse } from "../model/ResponseDomain";
 
 export default async function getResponse(
     messages: Array<Message>,
-    searchConfig: SearchConfig
+    searchConfig: SearchConfig,
+    selectedCollectionId: number | null
 ): Promise<BackendResponse> {
     const response = await fetch("http://localhost:3000/api/chat",
         {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(new BackendRequest(messages, searchConfig))
+            body: JSON.stringify(new BackendRequest(messages, searchConfig, selectedCollectionId))
         }
     )
 

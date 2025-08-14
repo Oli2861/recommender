@@ -3,8 +3,8 @@ import react from "react";
 import { Message } from "./model/Message"
 import getResponse from "./network/chat";
 import Chat from "./react_components/Chat";
-import { Button, Grid } from "@mui/material";
-import { SimpleItemCollectionDisplay } from "./react_components/ItemDisplay";
+import { Grid } from "@mui/material";
+import { CollectionName, CollectionDisplay } from "./react_components/ItemDisplay";
 
 import { SearchConfig, Item, ItemCollection } from "./model/ItemDomain";
 import { BackendResponse } from "./model/ResponseDomain";
@@ -19,11 +19,14 @@ export default function Home() {
     const [searchConfig, setFilterConfig] = react.useState<SearchConfig>(new SearchConfig(new Set()))
     const [displayedItems, setDisplayedItems] = react.useState<Array<Item>>([])
 
+    const availableCollections: Array<CollectionName> = ["Candidates", "Essential Home Improvement Tools and Materials"]
+    const [selectedCollection, setSelectedCollection] = react.useState<CollectionName>("Candidates")
+
 
     const handleNewMessage = (message: Message) => {
         setMessages(curr => [...curr, message])
 
-        getResponse([...messages, message], searchConfig)
+        getResponse([...messages, message], searchConfig, collection?.id ?? null)
             .then((response: BackendResponse) => {
                 setMessages(response.messages)
                 setFilterConfig(response.searchConfig)
@@ -37,8 +40,8 @@ export default function Home() {
         console.log("Updated displayed items with search config:", searchConfig, "and collection:", collection)
     }
 
-    const ingestDataFromJson = async () => {
-        const response = await getDataFromJson()
+    const ingestDataFromJson = async (collectionName: string) => {
+        const response = await getDataFromJson(collectionName)
         console.log("Ingested data from JSON.", response)
         ingestData(response)
     }
@@ -46,13 +49,17 @@ export default function Home() {
     react.useEffect(() => {
         getAllItems()
             .then((items: Array<ItemCollection>) => {
-                if (items.length > 1)
-                    throw new Error("Multiple item collections found, expected only one.")
-                const usedCollection = items[0] // TODO: handle multiple collections
-                console.log("Fetched items:", items)
-                updateDisplayedItems(searchConfig, usedCollection)
+                const titleMatches = items
+                    .filter((collection: ItemCollection) => collection.title === selectedCollection)
+
+                if (titleMatches.length === 1) {
+                    updateDisplayedItems(searchConfig, titleMatches[0])
+                } else {
+                    console.warn("No matching collection found for title:", selectedCollection, "Available collections:", items.map(c => c.title))
+                    setCollection(null)
+                }
             })
-    }, [])
+    }, [selectedCollection])
 
     const onQueryDismiss = (query: string) => {
         setFilterConfig((prev: SearchConfig) => {
@@ -63,17 +70,6 @@ export default function Home() {
     }
 
     react.useEffect(() => {
-        /*
-        async function updateSearchResults() {
-            const results: Array<Item> = await search(searchConfig)
-            setDisplayedItems(results)
-            return results
-        }
-    
-        updateSearchResults()
-            .then((results) => console.log("Search results updated to:", JSON.stringify(results)))
-            .catch((error) => { console.error("Error while updating search results:", error) })
-        */
         if (collection)
             updateDisplayedItems(searchConfig, collection)
 
@@ -86,34 +82,34 @@ export default function Home() {
             height="99vh"
             padding="1vh"
         >
-            {false &&
-                <Button
-                    variant="contained"
-                    onClick={() => { ingestDataFromJson() }}
-                >
-                    Load Items
-                </Button>
-            }
             <Grid size={{ xs: 12, md: 5 }}>
                 <Chat
                     messages={messages}
                     handleNewMessage={handleNewMessage}
                     inputAllowed={inputAllowed}
                     style={{
+                        height: "98vh",
                     }}
                 />
             </Grid>
-            <Grid size={{ xs: 12, md: 7 }}>
-                {collection &&
-                    <SimpleItemCollectionDisplay
-                        collection={displayedItems}
-                        searchConfig={searchConfig}
-                        style={{
-                            height: "100%",
-                        }}
-                        onQueryDismiss={onQueryDismiss}
-                    />
-                }
+            <Grid
+                size={{ xs: 12, md: 7 }}
+                style={{
+                    textAlign: "center",
+                    height: "98vh",
+                    overflow: "scroll",
+                    paddingTop: "1vh",
+                }}
+            >
+                <CollectionDisplay
+                    searchConfig={searchConfig}
+                    availableCollections={availableCollections}
+                    selectedCollection={selectedCollection}
+                    setSelectedCollection={setSelectedCollection}
+                    displayedItems={displayedItems}
+                    onQueryDismiss={onQueryDismiss}
+                    ingestDataFromJson={ingestDataFromJson}
+                />
             </Grid>
         </Grid >
     );

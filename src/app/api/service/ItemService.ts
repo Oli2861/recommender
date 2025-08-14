@@ -34,8 +34,7 @@ export class ItemService {
     }
 
     public async search(searchConfig: SearchConfig): Promise<Set<Item>> {
-        const promises: Array<Promise<Array<Item>>> = searchConfig
-            .queries
+        const promises: Array<Promise<Array<Item>>> = Array.from(searchConfig.queries)
             .map((query => {
                 return this.itemRepository.searchItem(query, searchConfig.topK)
             }))
@@ -49,8 +48,11 @@ export class ItemService {
         console.log(`Inserted ItemCollection: ${JSON.stringify(res, null, 4)}`);
         return res;
     }
-    public async getById(id: number): Promise<Item | null> {
-        return this.itemRepository.getById(id);
+    public async getById(id: number): Promise<ItemCollection | null> {
+        return this.itemCollectionRepository.getById(id);
+    }
+    public async getByTitle(title: string): Promise<Array<ItemCollection>> {
+        return this.itemCollectionRepository.getByTitle(title);
     }
     public async getAllItemCollections(): Promise<Array<ItemCollection>> {
         return this.itemCollectionRepository.getAll();

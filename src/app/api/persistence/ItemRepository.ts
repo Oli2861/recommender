@@ -10,6 +10,8 @@ import { ResponseInputItem } from "openai/resources/responses/responses.mjs";
 
 export class ItemRepository {
 
+    private readonly useItemAttributesFeatureFlag: boolean = false
+
     constructor(
         private readonly db: DB,
         private readonly client: OpenAI,
@@ -32,16 +34,18 @@ export class ItemRepository {
         const id = result[0].id;
         item.id = id;
 
-        const attributes: Array<ItemAttribute> = await this
-            .generateAttributes(item, desiredAttributeKeys)
-            .then((attrs) => this.generateAttributeEmbeddingsMany(attrs))
-            .then((attrs) => this.insertAttributesMany(attrs, id))
-            .catch((error) => {
-                console.error("ItemRepository: Error generating or inserting attributes:", error);
-                throw error;
-            });
+        if (this.useItemAttributesFeatureFlag) {
+            const attributes: Array<ItemAttribute> = await this
+                .generateAttributes(item, desiredAttributeKeys)
+                .then((attrs) => this.generateAttributeEmbeddingsMany(attrs))
+                .then((attrs) => this.insertAttributesMany(attrs, id))
+                .catch((error) => {
+                    console.error("ItemRepository: Error generating or inserting attributes:", error);
+                    throw error;
+                });
 
-        item.attributes = attributes;
+            item.attributes = attributes;
+        }
         return item;
     }
 
@@ -214,6 +218,9 @@ export class ItemRepository {
     private async searchAttributes(
         query: string,
     ) {
+        if (!this.useItemAttributesFeatureFlag)
+            throw new Error("Item attributes arent currently used")
+
         const embeddingsResponse = await this.client.embeddings.create({
             model: this.embeddingModelName,
             input: query,
