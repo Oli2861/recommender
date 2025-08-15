@@ -31,7 +31,7 @@ const ItemCard = (({ item, queryCount }: { item: Item, queryCount: number }) => 
                     <Typography variant="body1" style={{ wordWrap: "break-word" }}>
                         {limitStringLength(item.title, 200)}
                     </Typography>
-                    {queryCount > 0 &&
+                    {queryCount > 0 && false &&
                         <Typography variant="body1" style={{ wordWrap: "break-word" }}>
                             ({item.weight}/{queryCount}) fulfilled
                         </Typography>
@@ -63,7 +63,7 @@ export default function ItemCollectionDisplay({
         <Stack sx={{ ...style }}>
             <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} />
             <Typography variant="h5" >
-                {collection.title}
+                {collection.titleCollection}
             </Typography>
             <ImageList
                 gap={8}
@@ -77,7 +77,7 @@ export default function ItemCollectionDisplay({
                             cols={3}
                             sx={{ bgcolor: "primary.main" }}
                         >
-                            <ListSubheader component="div">{section.title}</ListSubheader>
+                            <ListSubheader component="div">{section.titleItemSection}</ListSubheader>
                         </ImageListItem>
                     )
                     const items: Array<React.JSX.Element> = section.items.map((item: Item) => <ItemCard key={item.imgURL} item={item} queryCount={searchConfig.queries.size} />)
@@ -93,22 +93,25 @@ export function SimpleItemCollectionDisplay(
         collection,
         searchConfig,
         onQueryDismiss,
+        onQueryAdd,
         style
     }: {
         collection: Array<Item>,
         searchConfig: SearchConfig,
         onQueryDismiss: (query: string) => void,
+        onQueryAdd: (query: string) => void,
         style?: React.CSSProperties
     }
 ) {
 
     return (
         <Stack
+        spacing={2}
             sx={{
                 ...style,
             }}
         >
-            <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} />
+            <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} onQueryAdd={onQueryAdd}/>
             <ImageList
                 gap={8}
                 cols={3}
@@ -126,15 +129,15 @@ export function SimpleItemCollectionDisplay(
     )
 }
 
-export type CollectionName = "Candidates" | "Essential Home Improvement Tools and Materials"
 interface CollectionDisplayProps {
-    availableCollections: Array<CollectionName>;
-    selectedCollection: CollectionName;
-    setSelectedCollection: (collection: CollectionName) => void;
-    displayedItems: Array<Item>;
+    availableCollections: Array<string>;
+    selectedCollection: string;
+    setSelectedCollection: (name: string) => void;
+    displayedItems: Array<Item> | null;
     searchConfig: SearchConfig;
     onQueryDismiss: (query: string) => void;
-    ingestDataFromJson: (collectionName: CollectionName) => void;
+    onQueryAdd: (query: string) => void;
+    ingestDataFromJson: () => void;
     style?: React.CSSProperties;
 }
 export function CollectionDisplay(
@@ -145,6 +148,7 @@ export function CollectionDisplay(
         displayedItems,
         searchConfig,
         onQueryDismiss,
+        onQueryAdd,
         ingestDataFromJson,
         style
     }: CollectionDisplayProps
@@ -165,9 +169,8 @@ export function CollectionDisplay(
                     value={selectedCollection}
                     label="Select Collection"
                     onChange={(event) => {
-                        const newCollection = event.target.value as CollectionName;
+                        const newCollection = event.target.value
                         setSelectedCollection(newCollection);
-                        console.log("Selected collection:", newCollection);
                     }}
                 >
                     {availableCollections.map((collectionName) => (
@@ -178,20 +181,21 @@ export function CollectionDisplay(
                 </Select>
             </FormControl>
             {
-                selectedCollection ?
+                displayedItems ?
                     <SimpleItemCollectionDisplay
                         collection={displayedItems}
                         searchConfig={searchConfig}
                         style={{}}
                         onQueryDismiss={onQueryDismiss}
+                        onQueryAdd={onQueryAdd}
                     />
                     : <Stack direction="row" spacing={2} justifyContent="center" alignItems="center">
                         <Typography>
-                            Didnt find a suitable collection in the database. Would you like to ingest it?
+                            Didnt find a suitable collection in the database. Would you like to ingest pre-defined data?
                         </Typography>
                         <Button
                             variant="contained"
-                            onClick={() => { ingestDataFromJson(selectedCollection) }}
+                            onClick={() => { ingestDataFromJson() }}
                         >
                             Ingest
                         </Button>

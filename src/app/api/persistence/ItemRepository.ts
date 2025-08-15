@@ -1,8 +1,8 @@
-import { Item, ItemAttribute } from "@/app/model/ItemDomain";
+import { Item, ItemAttribute, SearchConfig } from "@/app/model/ItemDomain";
 import { DB } from "./databaseClient";
-import { itemAttributeTable, itemTable } from "@/db/schema";
+import { itemAttributeTable, itemCollectionTable, itemSectionTable, itemTable } from "@/db/schema";
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
-import { eq, cosineDistance, gt, sql } from 'drizzle-orm';
+import { eq, cosineDistance, gt, sql, and, or, SQLWrapper } from 'drizzle-orm';
 import OpenAI from 'openai'
 import { z } from 'zod';
 import { zodTextFormat } from "openai/helpers/zod";
@@ -10,7 +10,6 @@ import { ResponseInputItem } from "openai/resources/responses/responses.mjs";
 
 export class ItemRepository {
 
-    private readonly useItemAttributesFeatureFlag: boolean = false
 
     constructor(
         private readonly db: DB,
@@ -19,11 +18,18 @@ export class ItemRepository {
         private readonly modelName: string
     ) { }
 
-    async insert(item: Item, sectionId: number, desiredAttributeKeys: Set<string>): Promise<Item> {
-        item.sectionId = sectionId
+    async insert(
+        item: Item,
+        desiredAttributeKeys: Set<string>,
+    ): Promise<Item> {
+        if (item.sectionId === null || item.sectionId === undefined)
+            throw new Error("ItemRepository: Section ID must be provided for item insertion");
+
+
         const parseResult = createInsertSchema(itemTable).safeParse(item);
         if (!parseResult.success) {
             console.error("ItemRepository: Invalid item data:", parseResult.error);
+            console.log(`ItemRepository: Item data: ${JSON.stringify(item, null, 2)}`);
             throw new Error("ItemRepository: Invalid item data:", parseResult.error);
         }
 
@@ -34,18 +40,22 @@ export class ItemRepository {
         const id = result[0].id;
         item.id = id;
 
-        if (this.useItemAttributesFeatureFlag) {
-            const attributes: Array<ItemAttribute> = await this
-                .generateAttributes(item, desiredAttributeKeys)
-                .then((attrs) => this.generateAttributeEmbeddingsMany(attrs))
-                .then((attrs) => this.insertAttributesMany(attrs, id))
-                .catch((error) => {
-                    console.error("ItemRepository: Error generating or inserting attributes:", error);
-                    throw error;
-                });
-
-            item.attributes = attributes;
+        if (desiredAttributeKeys === null || desiredAttributeKeys === undefined) {
+            console.warn("ItemRepository: No desired attribute keys provided, skipping attribute generation.");
+            item.attributes = [];
+            return item;
         }
+
+        const attributes: Array<ItemAttribute> = await this
+            .generateAttributes(item, desiredAttributeKeys)
+            .then((attrs) => this.generateAttributeEmbeddingsMany(attrs))
+            .then((attrs) => this.insertAttributesMany(attrs, id))
+            .catch((error) => {
+                console.error("ItemRepository: Error generating or inserting attributes:", error);
+                throw error;
+            });
+
+        item.attributes = attributes;
         return item;
     }
 
@@ -218,8 +228,7 @@ export class ItemRepository {
     private async searchAttributes(
         query: string,
     ) {
-        if (!this.useItemAttributesFeatureFlag)
-            throw new Error("Item attributes arent currently used")
+        throw new Error("Item attributes arent currently used")
 
         const embeddingsResponse = await this.client.embeddings.create({
             model: this.embeddingModelName,
@@ -258,7 +267,59 @@ export class ItemRepository {
         return similarAttributes
     }
 
-    async searchItem(
+    private async keywordSearch(query: string, threshold: number, collectionId: number): Promise<Array<Item>> {
+        if (!query || typeof query !== 'string') {
+            console.warn("ItemRepository: Invalid query for keyword search");
+            return [];
+        }
+        if (query.trim().length === 0) {
+            console.warn("ItemRepository: Empty query for keyword search");
+            return [];
+        }
+
+        const result = await this.db
+            .select()
+            .from(itemTable)
+            .where(
+                and(sql`ts_rank_cd(to_tsvector('english', description), plainto_tsquery('english', ${query}), 0) > ${threshold}`, eq(itemTable.sectionId, 1))
+            )
+            .then((arr) => arr.map(data => Item.validate(data)))
+        console.log("ItemRepository: Keyword search results for query:", query, "->", result.length, "items found", JSON.stringify(result, null, 4));
+        return result
+    }
+
+    async search(searchConfig: SearchConfig): Promise<Array<Item>> {
+        const kwConditions: Array<SQLWrapper> = Array.from(searchConfig.queries)
+            .map((q: string) =>
+                sql`ts_rank_cd(to_tsvector('english', description), plainto_tsquery('english', ${q}), 0) > ${searchConfig.fulltextSimilarityThreshold}`
+
+            )
+        const result = await this.db
+            .select(
+                {
+                    id: itemTable.id,
+                    title: itemTable.title,
+                    description: itemTable.description,
+                    imgURL: itemTable.imgURL,
+                }
+            )
+            .from(itemTable)
+            .leftJoin(itemSectionTable, eq(itemTable.sectionId, itemSectionTable.id))
+            .leftJoin(itemCollectionTable, eq(itemSectionTable.collectionId, itemCollectionTable.id))
+            .where(
+                and(
+                    or(...kwConditions),
+                    eq(itemCollectionTable.id, searchConfig.collectionId
+                    )
+                )
+            )
+            .then((arr) => arr.map(data => Item.validate(data)))
+
+
+        return result
+    }
+
+    async searchItemSemantic(
         query: string,
         k: number = -1
     ): Promise<Array<Item>> {

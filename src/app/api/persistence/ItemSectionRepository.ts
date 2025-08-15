@@ -1,4 +1,4 @@
-import { ItemCollectionSection } from "@/app/model/ItemDomain";
+import { Item, ItemCollectionSection } from "@/app/model/ItemDomain";
 import { createInsertSchema } from 'drizzle-zod';
 import { DB } from "./databaseClient";
 import { zodTextFormat } from "openai/helpers/zod";
@@ -43,12 +43,16 @@ export class ItemCollectionSectionRepository {
             console.error("Failed to parse attributes from response:", response);
             throw new Error("Failed to parse attributes from response");
         }
-        console.log(`Extraccted attributes: ${parsed.attributes.join(", ")} for section: ${section.title}`);
+        console.log(`Extraccted attributes: ${parsed.attributes.join(", ")} for section: ${section.titleItemSection}`);
         return new Set(parsed.attributes);
     }
 
-    public async insert(section: ItemCollectionSection, collectionId: number): Promise<ItemCollectionSection> {
-        section.collectionId = collectionId;
+    public async insert(section: ItemCollectionSection): Promise<ItemCollectionSection> {
+        const generateAttributesFeatureFlag = false
+
+        if(section.collectionId === null || section.collectionId === undefined) 
+            throw new Error("ItemCollectionSection must have a collectionId");
+        
         const parseResult = createInsertSchema(itemSectionTable).safeParse(section);
         if (!parseResult.success) {
             console.error(`Invalid ItemCollectionSection format: ${parseResult.error.message}`);
@@ -61,10 +65,21 @@ export class ItemCollectionSectionRepository {
             throw new Error("Failed to insert ItemCollectionSection");
         }
 
-        const relevantAttributes = await this.getRelevantAttributes(section);
+        let relevantAttributes
+        if (generateAttributesFeatureFlag)
+            relevantAttributes = await this.getRelevantAttributes(section);
+        else
+            relevantAttributes = new Set<string>()
         const sectionId = insertedSection[0].id;
+
+        if (sectionId === null || sectionId === undefined) {
+            throw new Error("Failed to insert ItemCollectionSection: sectionId is null or undefined");
+        }
         const items = await Promise.all(
-            section.items.map(item => this.itemRepository.insert(item, sectionId, relevantAttributes))
+            section.items.map((currentItem: Item) => {
+                currentItem.sectionId = sectionId;
+                return this.itemRepository.insert(currentItem, relevantAttributes)
+            })
         );
 
         section.id = sectionId;

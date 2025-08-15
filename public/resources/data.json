@@ -1,11 +1,11 @@
 {
-    "title": "Candidates",
-    "description": "A list of candidates with their profiles, including their expertise, interests.",
+    "titleCollection": "Candidates",
+    "descriptionCollection": "A list of candidates with their profiles, including their expertise, interests.",
     "sections": [
         {
-            "title": "Candidates",
-            "description": "A list of candidates with their profiles, including their expertise, interests.",
-            "entries": [
+            "titleItemSection": "Candidates",
+            "descriptionItemSection": "A list of candidates with their profiles, including their expertise, interests.",
+            "items": [
                 {
                     "title": "Xi",
                     "description": "Xi is a expert in the field of Artificial Intelligence. She has a PhD in Machine Learning and has worked on various projects involving neural networks and natural language processing. Xi is also a mentor for aspiring AI researchers and enjoys sharing her knowledge with others. In her free time, she likes to read science fiction novels and explore new technologies. She is always looking for innovative ways to apply AI in real-world scenarios.",

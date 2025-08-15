@@ -1,7 +1,7 @@
 import { ItemCollection } from "../model/ItemDomain";
 import { z } from "zod";
 
-export async function getAllItems(): Promise<Array<ItemCollection>> {
+export async function getAllCollections(): Promise<Array<ItemCollection>> {
     const response = await fetch("http://localhost:3000/api/item",
         {
             method: "GET",
