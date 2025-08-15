@@ -22,21 +22,23 @@ async function generateCollection(
     numberOfItemsPerSection: number,
     pathToStoreImages: string
 ): Promise<ItemCollection> {
-    const systemMessage: ResponseInputItem = {
-        role: "developer",
-        content: `You are an expert in generating item collections based on the provided instructions. Your task is to create a collection that will be used to store items.`
-    }
-    const userMessage: ResponseInputItem = {
-        role: "user",
-        content: instructions,
-    }
+    const messages: Array<ResponseInputItem> = [
+        {
+            role: "developer",
+            content: `You are an expert in generating item collections based on the provided instructions. Your task is to create a collection that will be used to store items.`
+        },
+        {
+            role: "user",
+            content: instructions,
+        }
+    ]
     const schema = z.object({
         title: z.string(),
         description: z.string(),
     });
     const response = await client.responses.parse({
         model: modelName,
-        input: [systemMessage, userMessage],
+        input: messages,
         text: {
             format: zodTextFormat(schema, "ItemCollectionSchema"),
         },
@@ -54,7 +56,7 @@ async function generateCollection(
     )
 
     for (let i = 0; i < numberOfSections; i++) {
-        const section = await generateSection(collection.xml(), numberOfItemsPerSection, pathToStoreImages);
+        const section = await generateSection(instructions, collection.xml(), numberOfItemsPerSection, pathToStoreImages);
         collection.sections.push(section);
     }
 
@@ -62,25 +64,33 @@ async function generateCollection(
 }
 
 async function generateSection(
+    instructions: string,
     collectionXML: string,
     numberOfItemsPerSection: number,
     pathToStoreImages: string
 ): Promise<ItemCollectionSection> {
-    const systemMessage: ResponseInputItem = {
-        role: "developer",
-        content: "You are an expert in generating item collection sections based on the provided collection XML and existing section XML. Your task is to create a section that will be added to the collection.",
-    }
-    const userMessage: ResponseInputItem = {
-        role: "user",
-        content: `Collection: ${collectionXML}`,
-    }
+    const messages: Array<ResponseInputItem> = [
+        {
+            role: "user",
+            content: instructions,
+        },
+        {
+            role: "developer",
+            content: "You are an expert in generating item collection sections based on the provided collection XML and existing section XML. Your task is to create a section that will be added to the collection. A section contains relatively similar items that can be grouped together. The section should have a title, description, and a set of items that are relevant to the collection.",
+        },
+        {
+            role: "user",
+            content: `Collection: ${collectionXML}`,
+        }
+    ]
+
     const schema = z.object({
         title: z.string(),
         description: z.string(),
     })
     const response = await client.responses.parse({
         model: modelName,
-        input: [systemMessage, userMessage],
+        input: messages,
         text: {
             format: zodTextFormat(schema, "ItemCollectionSectionSchema"),
         },
@@ -98,7 +108,7 @@ async function generateSection(
     )
 
     for (let i = 0; i < numberOfItemsPerSection; i++) {
-        const itemXML = await generateItem(section.xml(), pathToStoreImages);
+        const itemXML = await generateItem(instructions, section.xml(), pathToStoreImages);
         if (!itemXML) {
             console.warn("Item generation returned null, skipping item creation.");
             continue;
@@ -227,17 +237,24 @@ async function getImageThroughSearch(
 }
 
 async function generateItem(
+    instructions: string,
     sectionXML: string,
     pathToStoreImages: string = "public/resources/"
 ): Promise<Item | null> {
-    const systemMessage: ResponseInputItem = {
-        role: "developer",
-        content: `You are an expert in generating items based on the provided section XML. Your task is to create an item that will be added to the section ${sectionXML}. You will generate a title, description, and an image search query for the item. The item should be relevant to the section. The image search query should be a concise description of the item that can be used to find an image for it.`,
-    }
-    const userMessage: ResponseInputItem = {
-        role: "user",
-        content: `Section: ${sectionXML}`,
-    }
+    const messages: Array<ResponseInputItem> = [
+        {
+            role: "user",
+            content: instructions,
+        },
+        {
+            role: "developer",
+            content: `You are an expert in generating items based on the provided section XML. Your task is to create an item that will be added to the section ${sectionXML}. You will generate a title, description, and an image search query for the item. The item should be relevant to the section. The image search query should be a concise description of the item that can be used to find an image for it.`,
+        },
+        {
+            role: "user",
+            content: `Section: ${sectionXML}`,
+        }
+    ]
     const schema = z.object({
         title: z.string(),
         description: z.string(),
@@ -245,7 +262,7 @@ async function generateItem(
     })
     const response = await client.responses.parse({
         model: modelName,
-        input: [systemMessage, userMessage],
+        input: messages,
         text: {
             format: zodTextFormat(schema, "ItemSchema"),
         },
@@ -283,7 +300,7 @@ getImageThroughSearch("schraube mit kleinem kopf")
     */
 
 const pathToStoreResults = "public/resources/"
-const itemCollection = await generateCollection("Generate a collection of items related to home improvement tools and materials.", 4, 8, pathToStoreResults);
+const itemCollection = await generateCollection("Generate a collection of items for gardening.", 2, 8, pathToStoreResults);
 // Save collection as json to file
 writeFile(
     `${pathToStoreResults}itemCollection.json`,

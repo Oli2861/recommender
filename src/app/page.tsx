@@ -4,23 +4,54 @@ import { Message } from "./model/Message"
 import getResponse from "./network/chat";
 import Chat from "./react_components/Chat";
 import { Grid } from "@mui/material";
-import { CollectionName, CollectionDisplay } from "./react_components/ItemDisplay";
+import { CollectionDisplay } from "./react_components/ItemDisplay";
 
-import { SearchConfig, Item, ItemCollection } from "./model/ItemDomain";
+import { SearchConfig, ItemCollection } from "./model/ItemDomain";
 import { BackendResponse } from "./model/ResponseDomain";
 import getDataFromJson, { ingestData } from "./network/loadData";
-import { getAllItems } from "./network/items";
+import { search } from "./network/search";
+import { getAllCollections } from "./network/items";
 
 export default function Home() {
     const [messages, setMessages] = react.useState<Array<Message>>([])
     const inputAllowed = true
 
     const [collection, setCollection] = react.useState<ItemCollection | null>(null)
-    const [searchConfig, setFilterConfig] = react.useState<SearchConfig>(new SearchConfig(new Set()))
-    const [displayedItems, setDisplayedItems] = react.useState<Array<Item>>([])
+    const [searchConfig, setFilterConfig] = react.useState<SearchConfig>(new SearchConfig(new Set(), 40, -1))
 
-    const availableCollections: Array<CollectionName> = ["Candidates", "Essential Home Improvement Tools and Materials"]
-    const [selectedCollection, setSelectedCollection] = react.useState<CollectionName>("Candidates")
+    const [availableCollection, setAvailableCollection] = react.useState<Array<ItemCollection>>([])
+
+    const onCollectionChange = (newCollection: ItemCollection | null) => {
+        setCollection(newCollection)
+        if (newCollection === null)
+            return
+        setFilterConfig((prev: SearchConfig) => {
+            if (newCollection.id !== null)
+                return SearchConfig.copyChangeId(prev, newCollection.id)
+            else return prev
+        })
+    }
+
+    const handleCollectionSelect = (name: string) => {
+        const selected = availableCollection.find(c => c.titleCollection === name)
+        if (!selected) {
+            throw new Error(`Collection with name ${name} not found in available collections ${availableCollection.map(c => c.titleCollection).join(", ")}`);
+        }
+        onCollectionChange(selected);
+    }
+
+    react.useEffect(() => {
+        getAllCollections()
+            .then((collections: Array<ItemCollection>) => {
+                setAvailableCollection(collections)
+                onCollectionChange(collections.length > 0 ? collections[0] : null)
+            })
+    }, [])
+
+
+    react.useEffect(() => {
+        updateDisplayedItems()
+    }, [searchConfig])
 
 
     const handleNewMessage = (message: Message) => {
@@ -33,33 +64,28 @@ export default function Home() {
             })
     }
 
-    const updateDisplayedItems = (searchConfig: SearchConfig, collection: ItemCollection) => {
-        collection.applySearchConfig(searchConfig)
-        setCollection(collection)
-        setDisplayedItems(collection.searchResults)
-        console.log("Updated displayed items with search config:", searchConfig, "and collection:", collection)
-    }
+    const updateDisplayedItems = () => {
+        if (!collection)
+            return
+        if (collection.id === null)
+            throw new Error("Collection ID is null")
 
-    const ingestDataFromJson = async (collectionName: string) => {
-        const response = await getDataFromJson(collectionName)
-        console.log("Ingested data from JSON.", response)
-        ingestData(response)
-    }
-
-    react.useEffect(() => {
-        getAllItems()
-            .then((items: Array<ItemCollection>) => {
-                const titleMatches = items
-                    .filter((collection: ItemCollection) => collection.title === selectedCollection)
-
-                if (titleMatches.length === 1) {
-                    updateDisplayedItems(searchConfig, titleMatches[0])
-                } else {
-                    console.warn("No matching collection found for title:", selectedCollection, "Available collections:", items.map(c => c.title))
-                    setCollection(null)
-                }
+        searchConfig.collectionId = collection.id
+        search(searchConfig)
+            .then((collection: ItemCollection) => {
+                setCollection(collection)
+                console.log("Updated displayed items with search config:", searchConfig, "and collection:", collection)
             })
-    }, [selectedCollection])
+            .catch((error) => {
+                console.error("Error updating displayed items:", error);
+            });
+    }
+
+    const ingestDataFromJson = async () => {
+        const response = await getDataFromJson()
+        ingestData(response)
+        console.log("Ingested data from JSON.", response)
+    }
 
     const onQueryDismiss = (query: string) => {
         setFilterConfig((prev: SearchConfig) => {
@@ -69,11 +95,14 @@ export default function Home() {
         })
     }
 
-    react.useEffect(() => {
-        if (collection)
-            updateDisplayedItems(searchConfig, collection)
+    const onQueryAdd = (query: string) => {
+        setFilterConfig((prev: SearchConfig) => {
+            const newQueries = new Set(prev.queries)
+            newQueries.add(query)
+            return SearchConfig.copy(searchConfig, newQueries)
+        })
+    }
 
-    }, [searchConfig])
 
     return (
         <Grid
@@ -102,12 +131,13 @@ export default function Home() {
                 }}
             >
                 <CollectionDisplay
+                    availableCollections={availableCollection.map(c => c.titleCollection)}
                     searchConfig={searchConfig}
-                    availableCollections={availableCollections}
-                    selectedCollection={selectedCollection}
-                    setSelectedCollection={setSelectedCollection}
-                    displayedItems={displayedItems}
+                    selectedCollection={collection?.titleCollection ?? ""}
+                    setSelectedCollection={handleCollectionSelect}
+                    displayedItems={collection ? collection.searchResults : null}
                     onQueryDismiss={onQueryDismiss}
+                    onQueryAdd={onQueryAdd}
                     ingestDataFromJson={ingestDataFromJson}
                 />
             </Grid>

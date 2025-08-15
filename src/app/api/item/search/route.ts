@@ -12,7 +12,8 @@ export async function POST(request: Request) {
         )
     }
     const payload = await request.json()
-    const validatedRequest = SearchConfig.schema.safeParse(payload)
+    const schema = SearchConfig.schema
+    const validatedRequest = schema.safeParse(payload)
     if (!validatedRequest.success) {
         console.error(
             `Invalid request body: ${validatedRequest.error.message} - Payload: ${JSON.stringify(payload, null, 4)}`
@@ -25,10 +26,10 @@ export async function POST(request: Request) {
             }
         )
     }
-    const searchConfig = new SearchConfig(validatedRequest.data.queries, validatedRequest.data.topK)
+    const searchConfig = SearchConfig.validate(validatedRequest.data)
     const service = ItemService.factory()
     const response = await service.search(searchConfig)
-    const responseData = JSON.stringify({ items: new Array(...response) })
+    const responseData = JSON.stringify(response, null, 4)
     console.log(`Search response: ${responseData}`)
     return new Response(responseData, { status: 200, headers: { "Content-Type": "application/json" } })
 }

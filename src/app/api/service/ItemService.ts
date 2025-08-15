@@ -1,4 +1,4 @@
-import { Item, ItemCollection, SearchConfig } from "@/app/model/ItemDomain";
+import { ItemCollection, SearchConfig } from "@/app/model/ItemDomain";
 import { ItemRepository } from "../persistence/ItemRepository";
 import { ItemCollectionRepository } from "../persistence/ItemCollectionRepository";
 import { db } from "../persistence/databaseClient";
@@ -8,7 +8,6 @@ import { ItemCollectionSectionRepository } from "../persistence/ItemSectionRepos
 
 export class ItemService {
     constructor(
-        private readonly itemRepository: ItemRepository,
         private readonly itemCollectionRepository: ItemCollectionRepository,
     ) { }
 
@@ -28,19 +27,14 @@ export class ItemService {
                 client as OpenAI,
                 embeddingModelName,
                 modelName
-            )
+            ),
+            itemRepository
         );
-        return new ItemService(itemRepository, itemCollectionRepository);
+        return new ItemService(itemCollectionRepository);
     }
 
-    public async search(searchConfig: SearchConfig): Promise<Set<Item>> {
-        const promises: Array<Promise<Array<Item>>> = Array.from(searchConfig.queries)
-            .map((query => {
-                return this.itemRepository.searchItem(query, searchConfig.topK)
-            }))
-        const results = await Promise.all(promises)
-        const flattened: Array<Item> = results.flat()
-        return new Set(flattened)
+    public async search(searchConfig: SearchConfig): Promise<ItemCollection | null> {
+        return this.itemCollectionRepository.search(searchConfig);
     }
 
     public async insertCollection(item: ItemCollection): Promise<ItemCollection> {

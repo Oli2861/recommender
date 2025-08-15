@@ -1,7 +1,6 @@
-import { Item, SearchConfig } from "../model/ItemDomain";
-import { z } from "zod";
+import { ItemCollection, SearchConfig } from "../model/ItemDomain";
 
-export async function search(searchConfig: SearchConfig): Promise<Array<Item>> {
+export async function search(searchConfig: SearchConfig): Promise<ItemCollection> {
     try {
         const response = await fetch("http://localhost:3000/api/item/search",
             {
@@ -18,15 +17,13 @@ export async function search(searchConfig: SearchConfig): Promise<Array<Item>> {
 
 
         const body = await response.json()
-        const schema = z.object({
-            items: z.array(Item.schema)
-        })
+        const schema = ItemCollection.schema;
         const parseResult = schema.safeParse(body)
         if (!parseResult.success) {
             console.error("Data validation failed:", parseResult.error);
             throw Error("Invalid response format");
         }
-        return parseResult.data.items.map(item => Item.validate(item))
+        return ItemCollection.validate(parseResult.data);
 
     } catch (error) {
         console.error("Failed to search:", error);

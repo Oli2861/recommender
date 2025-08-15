@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import { integer, pgTable, varchar, vector, index } from "drizzle-orm/pg-core";
 
 export const itemTable = pgTable(
@@ -9,7 +9,10 @@ export const itemTable = pgTable(
         description: varchar({ length: 5120 }).notNull(),
         imgURL: varchar({ length: 1024 }).notNull(),
         sectionId: integer().notNull().references(() => itemSectionTable.id, { onDelete: "cascade" }),
-    }
+    },
+    (table) => [
+        index("description_fulltext_search_index").using("gin", sql`to_tsvector('english', ${table.title})`)
+    ]
 )
 
 export const itemRelations = relations(
@@ -45,8 +48,8 @@ export const itemSectionTable = pgTable(
     "item_sections",
     {
         id: integer().primaryKey().generatedAlwaysAsIdentity(),
-        title: varchar({ length: 1024 }).notNull(),
-        description: varchar({ length: 5120 }).notNull(),
+        titleItemSection: varchar({ length: 1024 }).notNull(),
+        descriptionItemSection: varchar({ length: 5120 }).notNull(),
         collectionId: integer().notNull().references(() => itemCollectionTable.id, { onDelete: "cascade" }),
     }
 )
@@ -63,8 +66,8 @@ export const itemCollectionTable = pgTable(
     "item_collections",
     {
         id: integer().primaryKey().generatedAlwaysAsIdentity(),
-        title: varchar({ length: 1024 }).notNull(),
-        description: varchar({ length: 5120 }).notNull(),
+        titleCollection: varchar({ length: 1024 }).notNull(),
+        descriptionCollection: varchar({ length: 5120 }).notNull(),
     }
 )
 

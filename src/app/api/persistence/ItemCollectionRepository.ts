@@ -1,14 +1,17 @@
 import { DB } from "./databaseClient";
 import { eq } from 'drizzle-orm';
-import { ItemCollection } from "@/app/model/ItemDomain";
+import { ItemCollection, SearchConfig } from "@/app/model/ItemDomain";
 import { itemCollectionTable } from '@/db/schema';
 import { createInsertSchema } from "drizzle-zod";
 import { ItemCollectionSectionRepository } from "./ItemSectionRepository";
+import { ItemRepository } from "./ItemRepository";
 
 export class ItemCollectionRepository {
     constructor(
         private readonly db: DB,
-        private readonly itemSectionRepository: ItemCollectionSectionRepository
+        private readonly itemSectionRepository: ItemCollectionSectionRepository,
+        private readonly itemRepository: ItemRepository
+
     ) { }
 
     public async insert(collection: ItemCollection): Promise<ItemCollection> {
@@ -25,10 +28,23 @@ export class ItemCollectionRepository {
         collection.id = collectionId;
 
         const sections = await Promise.all(
-            collection.sections.map(section => this.itemSectionRepository.insert(section, collectionId))
+            collection.sections.map(section => {
+                section.collectionId = collectionId
+                return this.itemSectionRepository.insert(section)
+            })
         )
         collection.sections = sections;
         return collection;
+    }
+
+    public async search(searchConfig: SearchConfig): Promise<ItemCollection | null> {
+        const collection = await this.getById(searchConfig.collectionId)
+        if (collection === null)
+            return null
+
+        const searchResults = await this.itemRepository.search(searchConfig)
+        collection.searchResults = searchResults
+        return collection
     }
 
     public async getAll(): Promise<ItemCollection[]> {
@@ -37,8 +53,8 @@ export class ItemCollectionRepository {
                 sections: {
                     columns: {
                         id: true,
-                        title: true,
-                        description: true,
+                        titleItemSection: true,
+                        descriptionItemSection: true,
                         collectionId: true,
                     },
                     with: {
@@ -79,8 +95,8 @@ export class ItemCollectionRepository {
                 sections: {
                     columns: {
                         id: true,
-                        title: true,
-                        description: true,
+                        titleItemSection: true,
+                        descriptionItemSection: true,
                         collectionId: true,
                     },
                     with: {
@@ -119,13 +135,13 @@ export class ItemCollectionRepository {
     }
     public async getByTitle(title: string): Promise<Array<ItemCollection>> {
         const result = await this.db.query.itemCollectionTable.findMany({
-            where: eq(itemCollectionTable.title, title),
+            where: eq(itemCollectionTable.titleCollection, title),
             with: {
                 sections: {
                     columns: {
                         id: true,
-                        title: true,
-                        description: true,
+                        titleItemSection: true,
+                        descriptionItemSection: true,
                         collectionId: true,
                     },
                     with: {

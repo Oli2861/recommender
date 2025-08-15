@@ -1,17 +1,24 @@
 import { ItemCollection, ItemCollectionSection } from "../model/ItemDomain";
 
-export default async function getDataFromJson(collectionName: string): Promise<ItemCollection> {
-
+export default async function getDataFromJson(): Promise<Array<ItemCollection>> {
     const nameToFileMapping: Record<string, string> = {
         "Candidates": "data.json",
-        "Essential Home Improvement Tools and Materials": "itemCollection.json"
+        // "Generated": "itemCollection.json"
     }
 
-    if (!(collectionName in nameToFileMapping)) {
-        throw new Error(`Collection name "${collectionName}" is not recognized.`);
+    const results: Array<ItemCollection> = [];
+    for (const [name, fileName] of Object.entries(nameToFileMapping)) {
+        try {
+            const itemCollection = await getDataFromJsonFile(fileName);
+            results.push(itemCollection);
+        } catch (error) {
+            console.error(`Failed to load data for ${name}:`, error);
+        }
     }
-    const fileName = nameToFileMapping[collectionName];
+    return results;
+}
 
+async function getDataFromJsonFile(fileName: string): Promise<ItemCollection> {
     const response = await fetch("http://localhost:3000/resources/" + fileName,
         {
             method: "GET",
@@ -28,13 +35,14 @@ export default async function getDataFromJson(collectionName: string): Promise<I
     const parsedBody = ItemCollection.schema.safeParse(body)
     if (!parsedBody.success) {
         console.error("Data validation failed:", parsedBody.error);
+        console.log(body)
         throw Error("Invalid response format");
     }
 
     const itemCollection = new ItemCollection(
         null,
-        parsedBody.data.title,
-        parsedBody.data.description,
+        parsedBody.data.titleCollection,
+        parsedBody.data.descriptionCollection,
         (parsedBody.data.sections || []) as Array<ItemCollectionSection>,
     )
     return itemCollection
@@ -42,7 +50,16 @@ export default async function getDataFromJson(collectionName: string): Promise<I
 
 }
 
-export async function ingestData(data: ItemCollection): Promise<void> {
+export async function ingestData(data: Array<ItemCollection>): Promise<void> {
+    for (const itemCollection of data) {
+        try {
+            await ingestDataSingle(itemCollection);
+        } catch (error) {
+            console.error(`Failed to ingest data for collection ${itemCollection.titleCollection}:`, error);
+        }
+    }
+}
+async function ingestDataSingle(data: ItemCollection): Promise<void> {
     const response = await fetch("http://localhost:3000/api/item",
         {
             method: "POST",

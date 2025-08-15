@@ -11,7 +11,7 @@
         "build": "next build",
         "start": "next start",
         "lint": "next lint",
-        "db:initialize": "drizzle-kit push --env production",
+        "db:initialize": "drizzle-kit push",
         "data:generate": "tsx ./src/scripts/generateDataset.ts"
     },
     "dependencies": {

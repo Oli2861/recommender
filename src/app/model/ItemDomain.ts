@@ -8,24 +8,34 @@ export class SearchConfig {
             (val) => Array.isArray(val) ? new Set(val as string[]) : val,
             z.set(z.string())
         ),
-        topK: z.number().optional().default(40)
+        topK: z.number().optional().default(40),
+        collectionId: z.number()
     })
     constructor(
         public queries: Set<string>,
-        public topK: number = 40
+        public topK: number = 40,
+        public collectionId: number,
+        public fulltextSimilarityThreshold: number = 0.0
     ) { }
 
     public toJSON() {
         console.log("called")
         return {
             queries: Array.from(this.queries),
-            topK: this.topK
+            topK: this.topK,
+            collectionId: this.collectionId,
+            fulltextSimilarityThreshold: this.fulltextSimilarityThreshold
         }
     }
 
     static copy(searchConfig: SearchConfig, queries: Set<string>) {
-        return new SearchConfig(queries, searchConfig.topK)
+        return new SearchConfig(queries, searchConfig.topK, searchConfig.collectionId, searchConfig.fulltextSimilarityThreshold)
     }
+
+    static copyChangeId(searchConfig: SearchConfig, collectionId: number) {
+        return new SearchConfig(searchConfig.queries, searchConfig.topK, collectionId, searchConfig.fulltextSimilarityThreshold)
+    }
+
 
     static isSearchConfig(obj: any): obj is SearchConfig {
         return (
@@ -45,7 +55,8 @@ export class SearchConfig {
         }
         return new SearchConfig(
             parseResult.data.queries,
-            parseResult.data.topK
+            parseResult.data.topK,
+            parseResult.data.collectionId
         );
     }
 }
@@ -142,30 +153,20 @@ export class Item {
 export class ItemCollectionSection {
     public static schema = z.object({
         id: z.number().optional().nullable().default(null),
-        title: z.string(),
-        description: z.string(),
+        titleItemSection: z.string(),
+        descriptionItemSection: z.string(),
         collectionId: z.number().optional().nullable().default(null),
         items: z.array(Item.schema)
     })
 
     constructor(
         public id: number | null = null,
-        public readonly title: string,
-        public readonly description: string,
+        public readonly titleItemSection: string,
+        public readonly descriptionItemSection: string,
         public collectionId: number | null = null,
         public items: Array<Item>
     ) { }
 
-    static isItemCollectionSection(obj: any): obj is ItemCollectionSection {
-        return (
-            obj.title !== undefined &&
-            typeof obj.title === "string" &&
-            obj.description !== undefined &&
-            typeof obj.description === "string" &&
-            Array.isArray(obj.entries) &&
-            obj.entries.every((entry: any) => Item.isItem(entry))
-        )
-    }
 
     static validate(obj: any): ItemCollectionSection {
         const parseResult = ItemCollectionSection.schema.safeParse(obj);
@@ -173,15 +174,15 @@ export class ItemCollectionSection {
             throw new Error(`Invalid ItemCollectionSection format: ${parseResult.error.message}`);
         return new ItemCollectionSection(
             parseResult.data.id,
-            parseResult.data.title,
-            parseResult.data.description,
+            parseResult.data.titleItemSection,
+            parseResult.data.descriptionItemSection,
             parseResult.data.collectionId,
             parseResult.data.items.map(entry => Item.validate(entry))
         );
     }
 
     xml(): string {
-        return `<section><title>${this.title}</title><description>${this.description}</description><items>${this.items.map(item => item.xml()).join("")}</items></section>`;
+        return `<section><title>${this.titleItemSection}</title><description>${this.descriptionItemSection}</description><items>${this.items.map(item => item.xml()).join("")}</items></section>`;
     }
 
 }
@@ -189,29 +190,19 @@ export class ItemCollectionSection {
 export class ItemCollection {
     public static schema = z.object({
         id: z.number().optional().nullable().default(null),
-        title: z.string(),
-        description: z.string(),
+        titleCollection: z.string(),
+        descriptionCollection: z.string(),
         sections: z.array(ItemCollectionSection.schema),
+        searchResults: z.array(Item.schema).optional().default([])
     })
 
     constructor(
         public id: number | null = null,
-        public readonly title: string,
-        public readonly description: string,
+        public readonly titleCollection: string,
+        public readonly descriptionCollection: string,
         public sections: Array<ItemCollectionSection>,
         public searchResults: Array<Item> = []
     ) {
-    }
-
-    static isItemCollection(obj: any): obj is ItemCollection {
-        return (
-            obj.title !== undefined &&
-            typeof obj.title === "string" &&
-            obj.description !== undefined &&
-            typeof obj.description === "string" &&
-            Array.isArray(obj.sections) &&
-            obj.sections.every((section: any) => ItemCollectionSection.isItemCollectionSection(section))
-        )
     }
 
     static validate(obj: any): ItemCollection {
@@ -220,9 +211,10 @@ export class ItemCollection {
             throw new Error(`Invalid ItemCollection format: ${parseResult.error.message} at ${JSON.stringify(obj)}`);
         return new ItemCollection(
             parseResult.data.id,
-            parseResult.data.title,
-            parseResult.data.description,
+            parseResult.data.titleCollection,
+            parseResult.data.descriptionCollection,
             parseResult.data.sections.map(section => ItemCollectionSection.validate(section)),
+            parseResult.data.searchResults.map(item => Item.validate(item))
         );
     }
 
@@ -231,7 +223,7 @@ export class ItemCollection {
     }
 
     xml(): string {
-        return `<collection><title>${this.title}</title><description>${this.description}</description><sections>${this.sections.map(section => section.xml()).join("")}</sections></collection>`;
+        return `<collection><title>${this.titleCollection}</title><description>${this.descriptionCollection}</description><sections>${this.sections.map(section => section.xml()).join("")}</sections></collection>`;
     }
 
     applySearchConfig(searchConfig: SearchConfig): Array<Item> {
