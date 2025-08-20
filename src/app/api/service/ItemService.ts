@@ -34,6 +34,7 @@ export class ItemService {
     }
 
     public async search(searchConfig: SearchConfig): Promise<ItemCollection | null> {
+        console.log(`Searching with config: ${JSON.stringify(searchConfig, null, 4)}`);
         return this.itemCollectionRepository.search(searchConfig);
     }
 

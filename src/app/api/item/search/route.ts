@@ -30,6 +30,6 @@ export async function POST(request: Request) {
     const service = ItemService.factory()
     const response = await service.search(searchConfig)
     const responseData = JSON.stringify(response, null, 4)
-    console.log(`Search response: ${responseData}`)
+    // console.log(`Search response: ${responseData}`)
     return new Response(responseData, { status: 200, headers: { "Content-Type": "application/json" } })
 }

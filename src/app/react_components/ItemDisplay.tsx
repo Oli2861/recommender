@@ -1,4 +1,4 @@
-import { Button, ImageList, ImageListItem, ImageListItemBar, ListSubheader, Stack, Typography } from "@mui/material";
+import { Box, Button, ImageList, ImageListItem, ImageListItemBar, ListSubheader, Stack, Typography } from "@mui/material";
 import { Item, ItemCollectionSection, ItemCollection, SearchConfig } from "../model/ItemDomain";
 import React from "react";
 import { limitStringLength } from "../utils/StringUtils";
@@ -27,23 +27,29 @@ const ItemCard = (({ item, queryCount }: { item: Item, queryCount: number }) => 
         />
         <ImageListItemBar
             title={
-                <Stack direction="row" spacing={1} >
+                <Box
+                    style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                    }}
+                >
                     <Typography variant="body1" style={{ wordWrap: "break-word" }}>
                         {limitStringLength(item.title, 200)}
                     </Typography>
-                    {queryCount > 0 && false &&
-                        <Typography variant="body1" style={{ wordWrap: "break-word" }}>
-                            ({item.weight}/{queryCount}) fulfilled
+                    {queryCount > 0 &&
+                        <Typography variant="body1">
+                            {Number(item.weighted_similarity).toFixed(4)}
                         </Typography>
                     }
-                </Stack>
+                </Box>
             }
             subtitle={
                 <Typography variant="body2" style={{ wordWrap: "break-word" }}>
                     {limitStringLength(item.description, 200)}
                 </Typography>
             }
-        />
+        >
+        </ImageListItemBar>
     </ImageListItem>
 ));
 
@@ -106,12 +112,12 @@ export function SimpleItemCollectionDisplay(
 
     return (
         <Stack
-        spacing={2}
+            spacing={2}
             sx={{
                 ...style,
             }}
         >
-            <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} onQueryAdd={onQueryAdd}/>
+            <SearchDisplay searchConfig={searchConfig} onQueryDismiss={onQueryDismiss} onQueryAdd={onQueryAdd} />
             <ImageList
                 gap={8}
                 cols={3}

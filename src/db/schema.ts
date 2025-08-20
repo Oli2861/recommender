@@ -7,11 +7,13 @@ export const itemTable = pgTable(
         id: integer().primaryKey().generatedAlwaysAsIdentity(),
         title: varchar({ length: 1024 }).notNull(),
         description: varchar({ length: 5120 }).notNull(),
+        descriptionEmbedding: vector("description_embedding", { dimensions: 1536 }).notNull(),
         imgURL: varchar({ length: 1024 }).notNull(),
         sectionId: integer().notNull().references(() => itemSectionTable.id, { onDelete: "cascade" }),
     },
     (table) => [
-        index("description_fulltext_search_index").using("gin", sql`to_tsvector('english', ${table.title})`)
+        index("description_fulltext_search_index").using("gin", sql`to_tsvector('english', ${table.title})`),
+        index("descriptionEmbeddingIndex").using("hnsw", table.descriptionEmbedding.op("vector_cosine_ops")),
     ]
 )
 

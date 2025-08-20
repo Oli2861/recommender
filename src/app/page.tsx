@@ -20,6 +20,7 @@ export default function Home() {
     const [searchConfig, setFilterConfig] = react.useState<SearchConfig>(new SearchConfig(new Set(), 40, -1))
 
     const [availableCollection, setAvailableCollection] = react.useState<Array<ItemCollection>>([])
+    const test = 0
 
     const onCollectionChange = (newCollection: ItemCollection | null) => {
         setCollection(newCollection)

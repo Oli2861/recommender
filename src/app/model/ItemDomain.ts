@@ -15,7 +15,8 @@ export class SearchConfig {
         public queries: Set<string>,
         public topK: number = 40,
         public collectionId: number,
-        public fulltextSimilarityThreshold: number = 0.0
+        public fulltextSimilarityThreshold: number = 0.0,
+        public semanticWeight: number = 0.5
     ) { }
 
     public toJSON() {
@@ -93,7 +94,9 @@ export class Item {
         title: z.string(),
         description: z.string(),
         imgURL: z.string(),
-        weight: z.number().optional().default(0),
+        fulltext_similarity: z.number().optional().default(0),
+        semantic_similarity: z.number().optional().default(0),
+        weighted_similarity: z.number().optional().default(0),
         attributes: z.array(ItemAttribute.schema).optional().default([]),
         sectionId: z.number().optional().nullable().default(null)
     })
@@ -103,7 +106,9 @@ export class Item {
         public readonly title: string,
         public readonly description: string,
         public readonly imgURL: string,
-        public weight: number = 0,
+        public fulltext_similarity: number = 0,
+        public semantic_similarity: number = 0,
+        public weighted_similarity: number = 0,
         public attributes: Array<ItemAttribute> = [],
         public sectionId: number | null = null
     ) {
@@ -111,8 +116,8 @@ export class Item {
 
     xml(includeAttributes: boolean = false): string {
         return includeAttributes ?
-            `<item><title>${this.title}</title><description>${this.description}</description><attributes>${this.attributes.map(attr => attr.xml()).join("")}</attributes><weight>${this.weight}</weight></item>`
-            : `<item><title>${this.title}</title><description>${this.description}</description><weight>${this.weight}</weight></item>`
+            `<item><title>${this.title}</title><description>${this.description}</description><attributes>${this.attributes.map(attr => attr.xml()).join("")}</attributes><weight>${this.weighted_similarity}</weight></item>`
+            : `<item><title>${this.title}</title><description>${this.description}</description><fulltext_similarity>${this.fulltext_similarity}</fulltext_similarity><semantic_similarity>${this.semantic_similarity}</semantic_similarity><weight>${this.weighted_similarity}</weight></item>`;
     }
 
     static isItem(obj: any): obj is Item {
@@ -136,7 +141,9 @@ export class Item {
             parseResult.data.title,
             parseResult.data.description,
             parseResult.data.imgURL,
-            parseResult.data.weight,
+            parseResult.data.fulltext_similarity,
+            parseResult.data.semantic_similarity,
+            parseResult.data.weighted_similarity,
             parseResult.data.attributes.map(attr => new ItemAttribute(
                 attr.id,
                 attr.itemId,
@@ -236,7 +243,7 @@ export class ItemCollection {
 
 function resetWeights(items: Array<Item>): void {
     items.forEach(item => {
-        item.weight = 0;
+        item.weighted_similarity = 0;
     })
 }
 export function applySearchConfig(searchConfig: SearchConfig, items: Array<Item>): Array<Item> {
@@ -258,12 +265,12 @@ export function applySearchConfig(searchConfig: SearchConfig, items: Array<Item>
             if (all.has(item))
                 all.forEach((curr: Item) => {
                     if (curr == item)
-                        curr.weight++
+                        curr.weighted_similarity++
                 })
             else
                 all.add(item)
         })
     }
 
-    return Array.from(all).sort((a: Item, b: Item) => b.weight - a.weight)
+    return Array.from(all).sort((a: Item, b: Item) => b.weighted_similarity - a.weighted_similarity)
 }

@@ -25,15 +25,27 @@ export class ItemRepository {
         if (item.sectionId === null || item.sectionId === undefined)
             throw new Error("ItemRepository: Section ID must be provided for item insertion");
 
+        const descriptionEmbeddings = await this.client.embeddings.create({
+            model: this.embeddingModelName,
+            input: item.description,
+            encoding_format: "float"
+        });
 
-        const parseResult = createInsertSchema(itemTable).safeParse(item);
+        const row = {
+            ...item,
+            descriptionEmbedding: descriptionEmbeddings.data[0].embedding,
+        };
+
+        const parseResult = createInsertSchema(itemTable).safeParse(row);
         if (!parseResult.success) {
             console.error("ItemRepository: Invalid item data:", parseResult.error);
             console.log(`ItemRepository: Item data: ${JSON.stringify(item, null, 2)}`);
             throw new Error("ItemRepository: Invalid item data:", parseResult.error);
         }
 
+
         const result = await this.db.insert(itemTable).values(parseResult.data).returning();
+
         if (result.length === 0)
             throw new Error("ItemRepository: No item was inserted");
 
@@ -127,6 +139,7 @@ export class ItemRepository {
     ): Promise<Array<ItemAttribute>> {
         return Promise.all(itemAttributes.map(attr => this.generateAttributeEmbeddings(attr)))
     }
+
     private async generateAttributeEmbeddings(itemAttribute: ItemAttribute): Promise<ItemAttribute> {
         const keyEmbeddings = await this.client.embeddings.create({
             model: this.embeddingModelName,
@@ -194,6 +207,8 @@ export class ItemRepository {
             parsed.data.description,
             parsed.data.imgURL,
             0,
+            0,
+            0,
             itemAttributes
         ) : null;
     }
@@ -218,6 +233,8 @@ export class ItemRepository {
                 row.title,
                 row.description,
                 row.imgURL,
+                0,
+                0,
                 0,
                 itemAttributes
             ));
@@ -289,6 +306,93 @@ export class ItemRepository {
     }
 
     async search(searchConfig: SearchConfig): Promise<Array<Item>> {
+        if (!searchConfig || !searchConfig.queries || searchConfig.queries.size === 0) {
+            console.warn("ItemRepository: Invalid search configuration");
+            return [];
+        }
+
+        const queryEmbeddings: Array<Array<number>> = []
+        for (const q of searchConfig.queries) {
+            const embedding = await this.client.embeddings.create({
+                model: this.embeddingModelName,
+                input: q,
+                encoding_format: "float"
+            })
+                .then(response => response.data[0].embedding);
+            queryEmbeddings.push(embedding);
+        }
+
+        const queryResultSchema = z.array(
+            z.object({
+                id: z.number(),
+                title: z.string(),
+                description: z.string(),
+                imgURL: z.string(),
+                sectionId: z.number(),
+                fulltext_similarity: z.number(),
+                semantic_similarity: z.number(),
+                weighted_similarity: z.number(),
+            })
+        );
+
+        const queryTerm = Array.from(searchConfig.queries).join(" | ");
+        const meanEmbedding = queryEmbeddings.reduce((acc, vec) => {
+            return acc.map((val, index) => val + vec[index] / queryEmbeddings.length);
+        }, new Array(queryEmbeddings[0].length).fill(0));
+
+        const results = await this.db.execute(sql`
+            WITH 
+                fulltext_search AS (
+                    SELECT 
+                    id,
+                    ts_rank_cd(to_tsvector('english', description), query, 0) AS description_similarity
+                    FROM public.items, plainto_tsquery('english', ${queryTerm}) query
+                ),
+                semantic_search AS (
+                    SELECT id,
+                    (1 - (description_embedding <=> ${JSON.stringify(meanEmbedding)}::vector)) AS description_similarity
+                    FROM public.items
+                )
+            SELECT 
+                items.id,
+                items.title,
+                items.description,
+                items."imgURL",
+                items."sectionId",
+                fulltext_search.description_similarity AS fulltext_similarity,
+                semantic_search.description_similarity AS semantic_similarity,
+                fulltext_search.description_similarity * ${1 - searchConfig.semanticWeight} + semantic_search.description_similarity * ${searchConfig.semanticWeight} AS weighted_similarity
+            FROM public.items
+            INNER JOIN fulltext_search ON items.id = fulltext_search.id
+            INNER JOIN semantic_search ON items.id = semantic_search.id
+            ORDER BY weighted_similarity DESC
+            LIMIT ${searchConfig.topK}
+            `)
+            .then((result) => {
+                console.log("ItemRepository: Search results:", result);
+
+                if (result.rows.length === 0) {
+                    console.warn("ItemRepository: No items found for queries:", searchConfig.queries);
+                    return [];
+                }
+
+                const rowsParsed = queryResultSchema.safeParse(result.rows);
+                if (!rowsParsed.success) {
+                    console.error("ItemRepository: Invalid search results format:", rowsParsed.error);
+                    throw new Error("ItemRepository: Invalid search results format:", rowsParsed.error);
+                }
+                return rowsParsed.data.map(data => Item.validate(data));
+            })
+            .catch((error) => {
+                console.error("ItemRepository: Error executing search query:", error);
+                throw error;
+            });
+
+        console.log("ItemRepository: Search results for query:", searchConfig.queries, "->", results.length, "items found", JSON.stringify(results, null, 4));
+        return results
+    }
+
+    async fullTextSearch(searchConfig: SearchConfig): Promise<Array<Item>> {
         const kwConditions: Array<SQLWrapper> = Array.from(searchConfig.queries)
             .map((q: string) =>
                 sql`ts_rank_cd(to_tsvector('english', description), plainto_tsquery('english', ${q}), 0) > ${searchConfig.fulltextSimilarityThreshold}`
