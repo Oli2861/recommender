@@ -1,9 +1,25 @@
 import { ItemCollection, ItemCollectionSection } from "../model/ItemDomain";
 
-export default async function getDataFromJson(): Promise<Array<ItemCollection>> {
+export default async function getDataFromJson(
+    collectionName: string | null = null
+): Promise<Array<ItemCollection>> {
     const nameToFileMapping: Record<string, string> = {
         "Candidates": "data.json",
-        // "Generated": "itemCollection.json"
+        "Generated": "itemCollection.json"
+    }
+
+    if (collectionName) {
+        if (!(collectionName in nameToFileMapping)) {
+            throw new Error(`Collection name ${collectionName} not found in mapping. Available collections: ${Object.keys(nameToFileMapping).join(", ")}`);
+        }
+        const fileName = nameToFileMapping[collectionName];
+        try {
+            const itemCollection = await getDataFromJsonFile(fileName);
+            return [itemCollection];
+        } catch (error) {
+            console.error(`Failed to load data for ${collectionName}:`, error);
+            throw error;
+        }
     }
 
     const results: Array<ItemCollection> = [];

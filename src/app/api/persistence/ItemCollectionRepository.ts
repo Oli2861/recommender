@@ -42,6 +42,12 @@ export class ItemCollectionRepository {
         if (collection === null)
             return null
 
+        if (searchConfig.queries.size === 0) {
+            // If no queries are provided, return the collection without search results
+            collection.searchResults = collection.allItems()
+            return collection;
+        }
+
         const searchResults = await this.itemRepository.search(searchConfig)
         collection.searchResults = searchResults
         return collection

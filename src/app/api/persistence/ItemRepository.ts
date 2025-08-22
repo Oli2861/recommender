@@ -363,8 +363,13 @@ export class ItemRepository {
                 semantic_search.description_similarity AS semantic_similarity,
                 fulltext_search.description_similarity * ${1 - searchConfig.semanticWeight} + semantic_search.description_similarity * ${searchConfig.semanticWeight} AS weighted_similarity
             FROM public.items
+
             INNER JOIN fulltext_search ON items.id = fulltext_search.id
             INNER JOIN semantic_search ON items.id = semantic_search.id
+            Left JOIN item_sections ON items."sectionId" = item_sections.id
+            Left JOIN item_collections ON item_sections."collectionId" = item_collections.id
+
+            WHERE item_collections.id = ${searchConfig.collectionId}
             ORDER BY weighted_similarity DESC
             LIMIT ${searchConfig.topK}
             `)

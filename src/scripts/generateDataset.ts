@@ -300,7 +300,7 @@ getImageThroughSearch("schraube mit kleinem kopf")
     */
 
 const pathToStoreResults = "public/resources/"
-const itemCollection = await generateCollection("Generate a collection of items for gardening.", 2, 8, pathToStoreResults);
+const itemCollection = await generateCollection("Generate a collection of notebooks for the purpose of a) Gaming, b) Work, c) Software Development in AI", 3, 6, pathToStoreResults);
 // Save collection as json to file
 writeFile(
     `${pathToStoreResults}itemCollection.json`,
