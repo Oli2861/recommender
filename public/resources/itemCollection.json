@@ -1,0 +1,230 @@
+{
+    "id": null,
+    "titleCollection": "Notebook Collection for Various Purposes",
+    "descriptionCollection": "This collection features notebooks tailored for specific needs: gaming, work, and AI software development. Each category reflects the distinct requirements in terms of performance, design, and functionality.\n\n1. **Gaming Notebooks**\n   - High-refresh-rate displays for smoother visuals.\n   - Powerful GPU for enhanced graphics performance.\n   - Fast processors with robust cooling systems.\n   - Customizable RGB lighting for a personalized touch.\n   - Ample storage and RAM for large game libraries.\n   - Sleek, durable design with specialized gaming keyboards.\n\n2. **Work Notebooks**\n   - Lightweight and portable for mobility.\n   - Extended battery life for longer productivity hours.\n   - Ergonomic keyboard and touchpad for comfort.\n   - High-resolution displays for clear visuals.\n   - Secure systems with fingerprint or facial recognition.\n   - Versatile connectivity options including USB-C and HDMI.\n\n3. **AI Software Development Notebooks**\n   - High-performance CPUs and large RAM for data processing.\n   - Dedicated GPUs for machine learning tasks.\n   - Pre-installed AI development environments and tools.\n   - Fast SSD storage for quick data access and retrieval.\n   - High-resolution touchscreen displays for intuitive interaction.\n   - Robust build with heat management for intensive computations.",
+    "sections": [
+        {
+            "id": null,
+            "titleItemSection": "Notebook Collection for Various Purposes",
+            "descriptionItemSection": "This collection features notebooks tailored for specific needs: gaming, work, and AI software development. Each category reflects the distinct requirements in terms of performance, design, and functionality.\n\n1. **Gaming Notebooks**\n   - High-refresh-rate displays for smoother visuals.\n   - Powerful GPU for enhanced graphics performance.\n   - Fast processors with robust cooling systems.\n   - Customizable RGB lighting for a personalized touch.\n   - Ample storage and RAM for large game libraries.\n   - Sleek, durable design with specialized gaming keyboards.\n\n2. **Work Notebooks**\n   - Lightweight and portable for mobility.\n   - Extended battery life for longer productivity hours.\n   - Ergonomic keyboard and touchpad for comfort.\n   - High-resolution displays for clear visuals.\n   - Secure systems with fingerprint or facial recognition.\n   - Versatile connectivity options including USB-C and HDMI.\n\n3. **AI Software Development Notebooks**\n   - High-performance CPUs and large RAM for data processing.\n   - Dedicated GPUs for machine learning tasks.\n   - Pre-installed AI development environments and tools.\n   - Fast SSD storage for quick data access and retrieval.\n   - High-resolution touchscreen displays for intuitive interaction.\n   - Robust build with heat management for intensive computations.",
+            "collectionId": null,
+            "items": [
+                {
+                    "id": null,
+                    "title": "High-Performance Gaming Notebook",
+                    "description": "This gaming notebook features a 240Hz refresh rate display, an NVIDIA RTX GPU, and an Intel Core i9 processor with advanced cooling solutions. It also includes customizable RGB lighting, 1TB SSD storage, 32GB RAM, and a mechanical keyboard for a premium gaming experience.",
+                    "imgURL": "/resources/1755862052459-lrl4iwchmm.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Ultra-Portable Work Laptop",
+                    "description": "This work notebook is designed for professionals on the go, featuring a lightweight design and a battery that lasts up to 15 hours. It includes a high-resolution 13-inch display, an ergonomic keyboard, and advanced security options like fingerprint recognition. Equipped with versatile connectivity options and a sleek aluminum finish, it's a perfect choice for mobile productivity.",
+                    "imgURL": "/resources/1755862058214-h86q3olxkyk.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "AI-Centric Development Laptop",
+                    "description": "This AI software development notebook is equipped with a powerful Intel Core i7 processor, 32GB of RAM, and an NVIDIA Quadro RTX GPU for machine learning tasks. It comes pre-installed with essential AI environments, a high-resolution touchscreen for intuitive coding interactions, and 1TB of SSD storage for rapid data processing. Designed with a robust cooling system, it supports intensive computational workloads, making it ideal for AI researchers and developers.",
+                    "imgURL": "/resources/1755862063385-29ucuckm0dt.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Versatile Business and Gaming Hybrid Laptop",
+                    "description": "This hybrid laptop is perfect for professionals who are also avid gamers. It features a multifunctional design with a 165Hz display, suitable for both gaming and high-resolution work tasks. Powered by an AMD Ryzen 9 processor and equipped with 16GB RAM and a GeForce RTX 3060 GPU, it offers seamless performance across various applications. The device includes dual storage options with 512GB SSD and 1TB HDD, ensuring ample space for work files and gaming libraries. Enhanced with dynamic RGB lighting and a premium, ergonomic keyboard, it transitions smoothly between work and play.",
+                    "imgURL": "/resources/1755862069642-zqjt77pki5n.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Creative Professional Laptop with Graphic Design Focus",
+                    "description": "Ideal for creative professionals, this notebook features a 4K UHD display for stunning visual clarity, perfect for graphic design and video editing. Powered by an Intel Core i7 processor and equipped with 16GB RAM and a dedicated NVIDIA GTX 1660 Ti GPU, it offers smooth performance for creative applications. The laptop includes a large 1TB SSD for ample storage of design files and projects, along with a durable build and long-lasting battery, making it essential for on-the-go creators.",
+                    "imgURL": "/resources/1755862076733-u3uxrj81icc.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Advanced AI Research Notebook",
+                    "description": "Designed for cutting-edge AI research, this notebook features a powerful AMD Ryzen 9 processor and 64GB of RAM to handle intensive computations. Equipped with an NVIDIA RTX A5000 GPU, it accelerates deep learning and data modeling tasks. The device includes pre-installed software like TensorFlow and PyTorch, a high-resolution 15.6-inch 4K display for detailed data visualization, and a 2TB NVMe SSD for extensive data storage. The cooling system is optimized for sustained high performance, making it perfect for AI researchers requiring robust computational power.",
+                    "imgURL": "/resources/1755862083397-v4keeieh9no.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                }
+            ]
+        },
+        {
+            "id": null,
+            "titleItemSection": "Notebook Collection for Various Purposes",
+            "descriptionItemSection": "This collection features notebooks tailored for specific needs: gaming, work, and AI software development. Each category reflects the distinct requirements in terms of performance, design, and functionality.\n\n1. **Gaming Notebooks**\n   - High-refresh-rate displays for smoother visuals.\n   - Powerful GPU for enhanced graphics performance.\n   - Fast processors with robust cooling systems.\n   - Customizable RGB lighting for a personalized touch.\n   - Ample storage and RAM for large game libraries.\n   - Sleek, durable design with specialized gaming keyboards.\n\n2. **Work Notebooks**\n   - Lightweight and portable for mobility.\n   - Extended battery life for longer productivity hours.\n   - Ergonomic keyboard and touchpad for comfort.\n   - High-resolution displays for clear visuals.\n   - Secure systems with fingerprint or facial recognition.\n   - Versatile connectivity options including USB-C and HDMI.\n\n3. **AI Software Development Notebooks**\n   - High-performance CPUs and large RAM for data processing.\n   - Dedicated GPUs for machine learning tasks.\n   - Pre-installed AI development environments and tools.\n   - Fast SSD storage for quick data access and retrieval.\n   - High-resolution touchscreen displays for intuitive interaction.\n   - Robust build with heat management for intensive computations.",
+            "collectionId": null,
+            "items": [
+                {
+                    "id": null,
+                    "title": "Ultimate Gaming Notebook",
+                    "description": "Elevate your gaming experience with the Ultimate Gaming Notebook, featuring a 144Hz display, NVIDIA GeForce RTX graphics, and a 12th Gen Intel Core i7 processor. Customize your setup with RGB lighting and enjoy a seamless gaming session with advanced cooling systems. Accommodate vast libraries with up to 1TB SSD storage and 32GB RAM, all encased in a sleek and durable design.",
+                    "imgURL": "/resources/1755862092328-jravb8xew9g.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Pro Work Notebook",
+                    "description": "The Pro Work Notebook is designed for professionals who demand performance and portability. It features a lightweight chassis, a long-lasting battery of up to 15 hours, and an ergonomic design. Equipped with a high-resolution 14-inch display and secure login via fingerprint recognition, it enhances productivity and security. Versatile connectivity options, including USB-C and HDMI, ensure you stay connected wherever you are.",
+                    "imgURL": "/resources/1755862099652-5ql6jlo8ynx.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "AI Developer's Power Notebook",
+                    "description": "Unleash the full potential of your AI projects with the AI Developer's Power Notebook. Equipped with an AMD Ryzen 9 CPU and NVIDIA RTX 3080 GPU, it handles machine learning tasks with ease. Featuring 64GB RAM and 2TB SSD storage, it provides the speed and capacity needed for intensive data processing. Its 15-inch high-resolution touchscreen enhances interaction, while pre-installed AI development tools streamline your workflow. Robust cooling ensures optimal performance under heavy workloads.",
+                    "imgURL": "/resources/1755862104470-r8976gat14g.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Versatile Professional Notebook",
+                    "description": "The Versatile Professional Notebook is perfect for those who balance work and creativity. With a powerful 11th Gen Intel Core i5 processor and integrated Intel Iris Xe graphics, it offers both performance and efficiency. The 15-inch Full HD display with narrow bezels provides a stunning visual experience. Its lightweight design ensures portability, while the backlit keyboard and precision touchpad make it comfortable for extended use. It includes USB-C, Thunderbolt 4, and HDMI ports for diverse connectivity needs. Ideal for multitasking professionals.",
+                    "imgURL": "/resources/1755862112437-6oq2i8rjbiw.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Portable Creative Notebook",
+                    "description": "Catering to both work and creativity, the Portable Creative Notebook offers a perfect combination for on-the-go professionals and artists. With a 13-inch 4K UHD display for vibrant visuals and precision color, it features an 11th Gen Intel Core i7 processor and NVIDIA GeForce GTX graphics for balanced performance. This lightweight device, complete with a backlit keyboard and responsive touchscreen, ensures comfort and adaptability. Its long-lasting battery life and multiple connectivity options, like USB-C and Thunderbolt 4, keep you productive in any environment.",
+                    "imgURL": "/resources/1755862118551-ji7dosuiktc.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Intense Gaming Powerhouse",
+                    "description": "Experience the pinnacle of gaming with the Intense Gaming Powerhouse notebook. With a breathtaking 240Hz display, NVIDIA RTX 4090 GPU, and latest-gen Intel Core i9 processor, this machine is ready for any challenge. Its customizable RGB keyboard and advanced thermal management keep you in the game longer and harder. Includes 2TB SSD and 64GB RAM for extensive game libraries and seamless multitasking, all in a rugged yet stylish chassis.",
+                    "imgURL": "/resources/1755862124086-lb7zy7q739.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                }
+            ]
+        },
+        {
+            "id": null,
+            "titleItemSection": "High-Performance Notebooks for Specialized Needs",
+            "descriptionItemSection": "Explore our curated range of notebooks specifically designed for gaming, work productivity, and AI software development. Each device caters to unique requirements, ensuring top-tier performance in every category. Whether you're a gamer, a professional, or an AI developer, find the perfect notebook to enhance your experience and productivity.",
+            "collectionId": null,
+            "items": [
+                {
+                    "id": null,
+                    "title": "Acer Predator Helios 300 - Gaming Powerhouse",
+                    "description": "The Acer Predator Helios 300 is designed for gamers who demand top-notch graphics and speed. Equipped with an NVIDIA GeForce RTX 3060, 11th Gen Intel Core i7 processor, and a 144Hz refresh rate display, this notebook ensures smooth gameplay and vivid visuals. Its cooling technology maintains optimum performance during extended gaming sessions.",
+                    "imgURL": "/resources/1755862130985-2ro6p8nrt88.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Dell XPS 13 - Professional Workhorse",
+                    "description": "The Dell XPS 13 is the ideal notebook for professionals seeking reliability and efficiency. Featuring a sleek design with a stunning 13.3-inch InfinityEdge display, Intel Evo platform with 12th Gen Intel Core processors, and long battery life, it delivers seamless multitasking for work on the go. Its lightweight build ensures easy portability without compromising power.",
+                    "imgURL": "/resources/1755862138251-dltbzm6nn3i.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Lenovo ThinkPad P15s - AI Development Specialist",
+                    "description": "The Lenovo ThinkPad P15s is tailored for AI developers needing robust performance and versatility. With its NVIDIA Quadro T500 GPU, Intel Core i7 processor, and ample RAM, it handles large datasets with ease. The notebook also features a 15.6-inch UHD display for crisp visuals and a variety of ports to accommodate diverse connectivity needs, making it perfect for intensive AI modeling tasks.",
+                    "imgURL": "/resources/1755862143623-mbeye7tguhp.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Razer Blade 15 - Ultimate Gaming Experience",
+                    "description": "The Razer Blade 15 is crafted for gamers seeking the ultimate in performance and aesthetics. Featuring a powerful NVIDIA GeForce RTX 3070 GPU, the latest Intel Core i9 processor, and a 240Hz QHD display, this notebook delivers unmatched speed and visual fidelity. Its advanced vapor chamber cooling ensures consistent peak performance, making it the epitome of gaming excellence.",
+                    "imgURL": "/resources/1755862148539-nrsmwkfb3b.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "Apple MacBook Pro 16 - Creative Professional's Choice",
+                    "description": "The Apple MacBook Pro 16 is the perfect notebook for creative professionals who require superior performance and design. Featuring the powerful Apple M1 Pro chip, a stunning 16-inch Liquid Retina XDR display, and a long-lasting battery, it offers unparalleled processing power for video editing, graphic design, and more. Its seamless integration with professional software and Thunderbolt 4 connectivity make it an essential tool for creativity and productivity.",
+                    "imgURL": "/resources/1755862153646-2uv3z9unjw3.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                },
+                {
+                    "id": null,
+                    "title": "MSI Creator Z16 - AI Software Development Powerhouse",
+                    "description": "The MSI Creator Z16 is engineered for AI developers who require top-tier performance and computing power. Featuring the latest NVIDIA GeForce RTX 3060 GPU, 11th Gen Intel Core i9 processor, and 32GB of RAM, this notebook is ideal for handling complex algorithms and large datasets. Its 16-inch QHD+ touchscreen provides a vibrant display for detailed visual work, while the slim, elegant design ensures portability. Advanced cooling technology keeps the system running smoothly during intensive tasks.",
+                    "imgURL": "/resources/1755862162452-eoh7hastrg9.png",
+                    "fulltext_similarity": 0,
+                    "semantic_similarity": 0,
+                    "weighted_similarity": 0,
+                    "attributes": [],
+                    "sectionId": null
+                }
+            ]
+        }
+    ],
+    "searchResults": []
+}
