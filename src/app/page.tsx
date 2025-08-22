@@ -11,6 +11,7 @@ import { BackendResponse } from "./model/ResponseDomain";
 import getDataFromJson, { ingestData } from "./network/loadData";
 import { search } from "./network/search";
 import { getAllCollections } from "./network/items";
+import { hideScrollbarStyle } from "./utils/reactUtils";
 
 export default function Home() {
     const [messages, setMessages] = react.useState<Array<Message>>([])
@@ -127,8 +128,9 @@ export default function Home() {
                 style={{
                     textAlign: "center",
                     height: "98vh",
-                    overflow: "scroll",
                     paddingTop: "1vh",
+                    paddingBottom: "1vh",
+                    overflowY: "hidden",
                 }}
             >
                 <CollectionDisplay
@@ -140,6 +142,11 @@ export default function Home() {
                     onQueryDismiss={onQueryDismiss}
                     onQueryAdd={onQueryAdd}
                     ingestDataFromJson={ingestDataFromJson}
+                    style={{
+                        height: "98vh",
+                        overflowY: "scroll",
+                        ...hideScrollbarStyle
+                    }}
                 />
             </Grid>
         </Grid >

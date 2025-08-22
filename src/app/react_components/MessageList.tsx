@@ -3,6 +3,7 @@ import { Box, Grid, List, ListItem, TextField } from "@mui/material";
 import { Message } from "../model/Message";
 import { ChatRole } from "../model/ChatRole";
 import MuiMarkdown from 'mui-markdown';
+import { hideScrollbarStyle } from "../utils/reactUtils";
 
 function resolveColor(authorId: string): string {
     switch (authorId) {
@@ -40,13 +41,12 @@ export function MessageList(
             ref={listRef}
             marginY={1}
             sx={{
-                overflow: "auto",
+                overflowY: "scroll",
+                ...hideScrollbarStyle,
                 ...style
             }}
         >
-            <List
-                className="no-scrollbar"
-            >
+            <List>
                 {
                     messages.map((message: Message, index: number) => (
                         <ListItem

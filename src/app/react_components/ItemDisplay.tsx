@@ -7,6 +7,7 @@ import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
+import { hideScrollbarStyle } from "../utils/reactUtils";
 
 // TODO: Replace localhost with the actual API endpoint
 // const ItemCard = React.memo(({ item, queryCount }: { item: Item, queryCount: number }) => (
@@ -122,7 +123,7 @@ export function SimpleItemCollectionDisplay(
                 gap={8}
                 cols={3}
                 sx={{
-                    overflow: "scroll",
+                    ...hideScrollbarStyle
                 }}
             >
                 {
@@ -164,8 +165,8 @@ export function CollectionDisplay(
         <Stack
             spacing={2}
             style={{
+                padding: "1vh",
                 ...style,
-                backgroundColor: "white",
             }}
         >
             <FormControl fullWidth>

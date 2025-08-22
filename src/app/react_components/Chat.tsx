@@ -21,6 +21,7 @@ export default function Chat(
             sx={{
                 boxSizing: "border-box", // makes sure the height includes the padding
                 overflow: "hidden",
+                backgroundColor: "white",
                 ...style
             }}
         >
