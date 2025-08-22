@@ -4,7 +4,6 @@ import { Message } from "./model/Message"
 import getResponse from "./network/chat";
 import Chat from "./react_components/Chat";
 import { Grid } from "@mui/material";
-import { CollectionDisplay } from "./react_components/ItemDisplay";
 
 import { SearchConfig, ItemCollection } from "./model/ItemDomain";
 import { BackendResponse } from "./model/ResponseDomain";
@@ -12,6 +11,7 @@ import getDataFromJson, { ingestData } from "./network/loadData";
 import { search } from "./network/search";
 import { getAllCollections } from "./network/items";
 import { hideScrollbarStyle } from "./utils/reactUtils";
+import { ContextDisplay } from "./react_components/ContextDisplay";
 
 export default function Home() {
     const [messages, setMessages] = react.useState<Array<Message>>([])
@@ -133,7 +133,7 @@ export default function Home() {
                     overflowY: "hidden",
                 }}
             >
-                <CollectionDisplay
+                <ContextDisplay
                     availableCollections={availableCollection.map(c => c.titleCollection)}
                     searchConfig={searchConfig}
                     selectedCollection={collection?.titleCollection ?? ""}
@@ -142,6 +142,7 @@ export default function Home() {
                     onQueryDismiss={onQueryDismiss}
                     onQueryAdd={onQueryAdd}
                     ingestDataFromJson={ingestDataFromJson}
+                    onItemClick={() => { }}
                     style={{
                         height: "98vh",
                         overflowY: "scroll",
