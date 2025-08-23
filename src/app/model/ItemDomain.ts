@@ -114,10 +114,14 @@ export class Item {
     ) {
     }
 
-    xml(includeAttributes: boolean = false): string {
-        return includeAttributes ?
-            `<item><title>${this.title}</title><description>${this.description}</description><attributes>${this.attributes.map(attr => attr.xml()).join("")}</attributes><weight>${this.weighted_similarity}</weight></item>`
-            : `<item><title>${this.title}</title><description>${this.description}</description><fulltext_similarity>${this.fulltext_similarity}</fulltext_similarity><semantic_similarity>${this.semantic_similarity}</semantic_similarity><weight>${this.weighted_similarity}</weight></item>`;
+    xml(includeAttributes: boolean = false, includeId: boolean = false): string {
+        let response = `<title>${this.title}</title><description>${this.description}</description><weight>${this.weighted_similarity}</weight>`
+        if (includeAttributes)
+            response += `<attributes>${this.attributes.map(attr => attr.xml()).join("")}</attributes>`
+        if (includeId)
+            response += `<id>${this.id}</id>`
+
+        return `<item>${response}</item>`
     }
 
     static isItem(obj: any): obj is Item {

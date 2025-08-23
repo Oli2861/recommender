@@ -1,9 +1,12 @@
 import react from "react";
-import { Box, Grid, List, ListItem, TextField } from "@mui/material";
+import { Box, Grid, List, ListItem, TextField, Button, Typography } from "@mui/material";
 import { Message } from "../model/Message";
 import { ChatRole } from "../model/ChatRole";
 import MuiMarkdown from 'mui-markdown';
 import { hideScrollbarStyle } from "../utils/reactUtils";
+import { Citation } from "../model/Citation";
+import React from "react";
+import { Item } from "../model/ItemDomain";
 
 function resolveColor(authorId: string): string {
     switch (authorId) {
@@ -21,10 +24,12 @@ function resolveColor(authorId: string): string {
 export function MessageList(
     {
         messages,
-        style
+        style,
+        onNavigateToItem
     }: {
         messages: Array<Message>,
-        style: any
+        style: any,
+        onNavigateToItem: (item: Item) => void
     }
 ) {
     const listRef = react.useRef<HTMLDivElement>(null);
@@ -62,13 +67,107 @@ export function MessageList(
                                 borderRadius: 2
                             }}
                         >
-                            <MessageDisplay message={message} />
+                            {message.citations.length > 0 ?
+                                <MessageDisplayWithCitations message={message} onNavigateToItem={onNavigateToItem} />
+                                :
+                                <MessageDisplay message={message} />
+                            }
 
                         </ListItem>
                     ))
                 }
             </List >
         </ Box >
+    )
+}
+
+function CitationDisplay(
+    {
+        citation,
+        onNavigateToItem
+    }: {
+        citation: Citation,
+        onNavigateToItem: (item: Item) => void
+    }
+) {
+    return (
+        <Box
+            sx={{
+                alignSelf: "flex-end",
+            }}
+        >
+            {
+                citation.relevantItems.map((item, index) => (
+                    <Button
+                        key={`citation_button_${index}`}
+                        variant="outlined"
+                        size="small"
+                        onClick={() => { onNavigateToItem(item) }}
+                    >
+                        {item.title}
+                    </Button>
+                ))
+            }
+        </Box>
+    )
+}
+
+function MessageDisplayWithCitations(
+    {
+        message,
+        onNavigateToItem
+    }: {
+        message: Message,
+        onNavigateToItem: (item: Item) => void
+    }) {
+    const citationMap = message.citationsByLineNumber()
+    const lines = message.content
+        .split("\n")
+
+    const elements = []
+
+    console.log(message)
+    console.log(lines, null, 4)
+
+    for (const [index, line] of lines.entries()) {
+        if (citationMap.has(index)){
+            console.log("has citation for line", index, line, citationMap.get(index))
+            elements.push(
+                { text: line, citation: citationMap.get(index) }
+            )
+        }else{
+            console.log("no citation for line", index, line)
+            elements.push(
+                { text: line, citation: null }
+            )
+        }
+    }
+
+    return (
+        <Grid
+            padding={1}
+            container
+            spacing={1}
+        >
+            <Grid >
+                {
+                    elements.map((element, index) => (
+                        <Box key={`message_with_citation_box_${index}`}>
+                            <MuiMarkdown key={`message_with_citation_text_${index}`}>
+                                {element.text}
+                            </MuiMarkdown>
+                            {element.citation &&
+                                <CitationDisplay
+                                    key={`message_with_citation_display_${index}`}
+                                    citation={element.citation}
+                                    onNavigateToItem={onNavigateToItem}
+                                />
+                            }
+                        </Box>
+                    ))
+                }
+            </Grid>
+        </Grid>
     )
 }
 

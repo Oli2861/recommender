@@ -1,19 +1,18 @@
-import * as react from 'react';
 import { Item } from '../model/ItemDomain';
 import { CollectionDisplay, CollectionDisplayProps } from './ItemCollectionDisplay';
 import { ItemDisplay } from './ItemDisplay';
 import { Box } from '@mui/material';
 
 interface ContextDisplayProps extends CollectionDisplayProps {
+    shownItem: Item | null;
+    onItemClick: (item: Item) => void;
+    onItemDismiss: () => void;
 }
 
 export function ContextDisplay(
     props: ContextDisplayProps,
 ) {
-    const [shownItem, setShownItem] = react.useState<Item | null>(null);
-    const onItemClick = (item: Item) => {
-        setShownItem(item);
-    }
+    const shownItem = props.shownItem;
 
     return (
         <Box>
@@ -30,7 +29,7 @@ export function ContextDisplay(
                         justifyContent: "center",
                         alignItems: "center",
                     }}
-                    onClick={() => setShownItem(null)}
+                    onClick={() => props.onItemDismiss()}
                 >
                     <ItemDisplay
                         item={shownItem}
@@ -48,7 +47,7 @@ export function ContextDisplay(
                 onQueryDismiss={props.onQueryDismiss}
                 onQueryAdd={props.onQueryAdd}
                 ingestDataFromJson={props.ingestDataFromJson}
-                onItemClick={onItemClick}
+                onItemClick={props.onItemClick}
                 style={props.style}
             />
         </Box>
