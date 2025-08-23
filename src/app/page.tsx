@@ -5,13 +5,14 @@ import getResponse from "./network/chat";
 import Chat from "./react_components/Chat";
 import { Grid } from "@mui/material";
 
-import { SearchConfig, ItemCollection } from "./model/ItemDomain";
+import { SearchConfig, ItemCollection, Item } from "./model/ItemDomain";
 import { BackendResponse } from "./model/ResponseDomain";
 import getDataFromJson, { ingestData } from "./network/loadData";
 import { search } from "./network/search";
 import { getAllCollections } from "./network/items";
 import { hideScrollbarStyle } from "./utils/reactUtils";
 import { ContextDisplay } from "./react_components/ContextDisplay";
+import { Citation } from "./model/Citation";
 
 export default function Home() {
     const [messages, setMessages] = react.useState<Array<Message>>([])
@@ -59,11 +60,18 @@ export default function Home() {
     const handleNewMessage = (message: Message) => {
         setMessages(curr => [...curr, message])
 
-        getResponse([...messages, message], searchConfig, collection?.id ?? null)
-            .then((response: BackendResponse) => {
-                setMessages(response.messages)
-                setFilterConfig(response.searchConfig)
-            })
+        const collectionId = collection?.id ?? null
+        if (collectionId === null) {
+            throw new Error("Collection ID is null")
+        } else {
+            searchConfig.collectionId = collectionId
+            getResponse([...messages, message], searchConfig)
+                .then((response: BackendResponse) => {
+                    setMessages(response.messages)
+                    setFilterConfig(response.searchConfig)
+                })
+        }
+
     }
 
     const updateDisplayedItems = () => {
@@ -105,6 +113,14 @@ export default function Home() {
         })
     }
 
+    const [shownItem, setShownItem] = react.useState<Item | null>(null);
+    const onItemClick = (item: Item) => {
+        setShownItem(item);
+    }
+    const onItemDismiss = () => {
+        setShownItem(null);
+    }
+
 
     return (
         <Grid
@@ -118,6 +134,7 @@ export default function Home() {
                     messages={messages}
                     handleNewMessage={handleNewMessage}
                     inputAllowed={inputAllowed}
+                    onNavigateToItem={onItemClick}
                     style={{
                         height: "98vh",
                     }}
@@ -142,7 +159,9 @@ export default function Home() {
                     onQueryDismiss={onQueryDismiss}
                     onQueryAdd={onQueryAdd}
                     ingestDataFromJson={ingestDataFromJson}
-                    onItemClick={() => { }}
+                    onItemClick={onItemClick}
+                    shownItem={shownItem}
+                    onItemDismiss={onItemDismiss}
                     style={{
                         height: "98vh",
                         overflowY: "scroll",

@@ -24,5 +24,16 @@ export class BackendResponse {
         )
     }
 
+    static validate(obj: any): BackendResponse {
+        const parsed = BackendResponse.schema.safeParse(obj)
+        if (!parsed.success) {
+            throw new Error(`Invalid Response format: ${parsed.error.message}`)
+        }
+        return new BackendResponse(
+            parsed.data.messages.map(m => Message.validate(m)),
+            SearchConfig.validate(parsed.data.searchConfig)
+        )
+    }
+
 }
 

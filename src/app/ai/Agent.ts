@@ -1,12 +1,15 @@
 import OpenAI from 'openai'
+import { z } from 'zod';
 import { ChatRole } from "@/app/model/ChatRole"
 import { Message } from "@/app/model/Message"
 import { AzureOpenAI } from "openai/azure.js"
-import { SearchConfig } from "@/app/model/ItemDomain"
+import { Item, ItemCollection, SearchConfig } from "@/app/model/ItemDomain"
 import { addSearchTermTool, removeSearchTermTool, MyTools, addMultipleSearchTermsTool } from "./Tools";
-import { ResponseFunctionToolCall, ResponseOutputItem, ResponseOutputRefusal, ResponseOutputText } from "openai/resources/responses/responses.mjs";
+import { EasyInputMessage, ResponseFunctionToolCall, ResponseOutputItem, ResponseOutputRefusal, ResponseOutputText } from "openai/resources/responses/responses.mjs";
 import { ResponseInputItem, Tool } from "openai/resources/responses/responses.js";
 import { ItemService } from '../api/service/ItemService'
+import { zodTextFormat } from 'openai/helpers/zod.mjs';
+import { Citation } from '../model/Citation';
 class AgentError extends Error {
 }
 
@@ -89,7 +92,65 @@ export class Agent {
         this.tools.map((tool: MyTools) => tool.schema).forEach((toolSchema: Tool) => this.toolSchemas.push(toolSchema))
     }
 
-    handleToolCall(toolCall: ResponseFunctionToolCall, searchConfig: SearchConfig): [ResponseInputItem.FunctionCallOutput, string] {
+    private async citationsForText(text: string, itemCollection: ItemCollection): Promise<Array<Citation>> {
+        const itemText: string = itemCollection.allItems().map((item: Item) => item.xml(false, true)).join("\n")
+        const textWithLineNumbers: string = text.split("\n").map((line: string, index: number) => `${index} | ${line}`).join("\n")
+
+        const citationSchema = z.object({
+            attributes: z.array(z.object({
+                lineNumber: z.number(),
+                relevantItems: z.array(z.string())
+            }))
+        })
+
+        const response = await this.client.responses.parse({
+            model: this.modelName,
+            input: [
+                {
+                    role: "developer",
+                    content: "You are an AI that helps to find relevant items from a given list for specific lines in a given text. For each line in the text, identify the most relevant items from the list that pertain to the content of that line. Return your results in a structured format, specifying the line number and the IDs of the relevant items. If no items are relevant for a particular line, return an empty array for that line."
+                },
+                {
+                    role: "user",
+                    content: `Items:\n${itemText}\n\nText with linue numbers:${textWithLineNumbers}`
+                }
+            ],
+            text: {
+                format: zodTextFormat(citationSchema, "citationSchema")
+            }
+        })
+
+        const parsed = response.output_parsed
+        if (parsed === null || parsed.attributes === undefined) {
+            console.error("Agent: Invalid response from AI for citation generation:", response);
+            throw new Error("Agent: Invalid response from AI for citation generation");
+        }
+        console.debug("Agent: Citation generation textWithLineNumbers: ", textWithLineNumbers);
+        console.debug("Agent: Citation generation response:", JSON.stringify(parsed, null, 4));
+        const citations: Array<Citation> = parsed.attributes
+            .map((attr) => {
+                const mappedItems: Array<Item | null> = attr.relevantItems
+                    .map((itemId) => {
+                        const foundItem = itemCollection.allItems().find((item) => item.id?.toString() === itemId)
+                        if (!foundItem) {
+                            console.warn(`Agent: Item with id ${itemId} not found in item collection.`);
+                            return null
+                        }
+                        return foundItem
+                    })
+                    .filter((item): item is Item => item !== null)
+                return {
+                    lineNumber: attr.lineNumber,
+                    relevantItems: mappedItems
+                }
+            })
+            .map((curr) => Citation.validate(curr))
+            .filter((citation) => citation.relevantItems.length > 0)
+        return citations
+    }
+
+
+    handleToolCall(toolCall: ResponseFunctionToolCall, searchConfig: SearchConfig): [ResponseInputItem.FunctionCallOutput, string, boolean] {
         const toolName = toolCall.name
         const tool = this.tools.find(t => t.name === toolName);
 
@@ -103,8 +164,11 @@ export class Agent {
 
         try {
             const args: any = JSON.parse(toolCall.arguments)
-            if (tool.name === "addSearchTerm" || tool.name === "removeSearchTerm" || tool.name === "addMultipleSearchTerms")
+            let isRefreshSearchResults: boolean = false
+            if (tool.name === "addSearchTerm" || tool.name === "removeSearchTerm" || tool.name === "addMultipleSearchTerms") {
                 args.searchConfig = searchConfig
+                isRefreshSearchResults = true
+            }
 
             console.debug(`Executing tool ${toolName} with arguments:`, args);
             const result = tool.funtionReference(...Object.values(args));
@@ -117,30 +181,29 @@ export class Agent {
                 id: null,
                 status: "completed",
             };
-            return [responseMsg, resultString];
+            return [responseMsg, resultString, isRefreshSearchResults];
         } catch (error) {
             console.error(`Error executing tool ${toolName}:`, error);
             throw new AgentError(`Error executing tool ${toolName}`);
         }
     }
 
-    async respond(
+    private async agentLoop(
+        history: Array<ResponseInputItem>,
         messages: Array<Message>,
         currentSearchConfig: SearchConfig,
-        selectedCollectionId: number | null
     ): Promise<[Array<Message>, SearchConfig]> {
-        if(selectedCollectionId === null)
-            throw new AgentError("Selected collection ID is null. Please provide a valid collection ID.");
-        const itemCollection = await this.itemService.getById(selectedCollectionId);
-        if (!itemCollection)
-            throw new AgentError(`Item collection with ID ${selectedCollectionId} not found.`);
-
-        const history: Array<any> = messages.map((msg: Message) => { return { role: msg.role, content: msg.content } })
+        let itemCollection = await this.itemService.search(currentSearchConfig)
+        if (itemCollection === null) {
+            throw new AgentError(`ItemCollection with id ${currentSearchConfig.collectionId} not found`);
+        }
 
         while (true) {
-            itemCollection.applySearchConfig(currentSearchConfig)
 
-            const systemMessage = new Message(ChatRole.DEVELOPER, `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to **order** suitable items. Make sure that your queries lead to an ordering of the items that help the user to find suitable items fast (i.e. most relevant first).\n<SearchConfiguration>${currentSearchConfig.xml()}</SearchConfiguration><Collection>${itemCollection.allItems().map((item) => item.xml())}</Collection><CollectionWithOrdering>${itemCollection.searchResults.map((item) => item.xml())}</CollectionWithOrdering>`)
+            const systemMessage: EasyInputMessage = {
+                role: "developer",
+                content: `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to **order** suitable items. Make sure that your queries lead to an ordering of the items that help the user to find suitable items fast (i.e. most relevant first).\n<SearchConfiguration>${currentSearchConfig.xml()}</SearchConfiguration><Collection>${itemCollection.allItems().map((item) => item.xml())}</Collection><CollectionWithOrdering>${itemCollection.searchResults.map((item) => item.xml())}</CollectionWithOrdering>`
+            }
             history.push(systemMessage)
 
             console.debug("Current messages:", JSON.stringify(history, null, 4))
@@ -150,18 +213,35 @@ export class Agent {
                 tools: this.toolSchemas,
             })
             const output: ResponseOutputItem = response.output[0]
+            console.debug("Agent received response:", JSON.stringify(output, null, 4))
 
             if (output.type === "message") {
+
                 const text: string = output
                     .content
                     .map((item: ResponseOutputText | ResponseOutputRefusal) => item.type === "output_text" ? item.text : `The model refused to answer: ${item.refusal}`)
                     .join("\n")
-                const newMessage = new Message(ChatRole.ASSISTANT, text)
+                // Add citations to the last message
+                const citations: Array<Citation> = await this.citationsForText(text, itemCollection)
+
+                const newMessage = new Message(ChatRole.ASSISTANT, text, citations)
                 messages.push(newMessage)
+
                 return [messages, currentSearchConfig]
+
+
             } else if (output.type === "function_call") {
-                const [responseMsg, resultString] = this.handleToolCall(output, currentSearchConfig)
+
+                const [responseMsg, resultString, isRefreshSearchResults] = this.handleToolCall(output, currentSearchConfig)
                 console.log("Tool call result:", resultString)
+
+                if (isRefreshSearchResults) {
+                    itemCollection = await this.itemService.search(currentSearchConfig)
+                    if (itemCollection === null) {
+                        throw new AgentError(`ItemCollection with id ${currentSearchConfig.collectionId} not found after tool call`);
+                    }
+                }
+
                 history.push(output)
                 history.push(responseMsg)
 
@@ -174,6 +254,13 @@ export class Agent {
             }
             throw new AgentError("Unexpected response format.");
         }
+    }
 
+    async respond(
+        messages: Array<Message>,
+        currentSearchConfig: SearchConfig,
+    ): Promise<[Array<Message>, SearchConfig]> {
+        const history: Array<any> = messages.map((msg: Message) => msg.forTextGeneration())
+        return this.agentLoop(history, messages, currentSearchConfig);
     }
 }

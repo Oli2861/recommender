@@ -3,6 +3,7 @@ import { BackendRequest } from '@/app/model/RequestDomain'
 import { Agent } from '@/app/ai/Agent'
 import { ItemService } from "../service/ItemService";
 import { SearchConfig } from '@/app/model/ItemDomain';
+import { Message } from '@/app/model/Message';
 
 export async function POST(
     request: Request,
@@ -21,15 +22,14 @@ export async function POST(
             }
         )
     }
-    const { messages, searchConfig, selectedCollectionId } = validatedRequest.data
+    const { messages, searchConfig } = validatedRequest.data
 
 
     const agent = new Agent(ItemService.factory())
 
     const [newMessages, newSearchConfig] = await agent.respond(
-        messages,
+        messages.map(m => Message.validate(m)),
         SearchConfig.validate(searchConfig),
-        selectedCollectionId
     )
 
     const response = new BackendResponse(newMessages, newSearchConfig)
