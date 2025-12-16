@@ -102,7 +102,9 @@ function CitationDisplay(
                         key={`citation_button_${index}`}
                         variant="outlined"
                         size="small"
+                        color="inherit"
                         onClick={() => { onNavigateToItem(item) }}
+                        sx={{ margin: 0.5 }}
                     >
                         {item.title}
                     </Button>
@@ -130,12 +132,12 @@ function MessageDisplayWithCitations(
     console.log(lines, null, 4)
 
     for (const [index, line] of lines.entries()) {
-        if (citationMap.has(index)){
+        if (citationMap.has(index)) {
             console.log("has citation for line", index, line, citationMap.get(index))
             elements.push(
                 { text: line, citation: citationMap.get(index) }
             )
-        }else{
+        } else {
             console.log("no citation for line", index, line)
             elements.push(
                 { text: line, citation: null }

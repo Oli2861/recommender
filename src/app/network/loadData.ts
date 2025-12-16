@@ -27,6 +27,7 @@ export default async function getDataFromJson(
         try {
             const itemCollection = await getDataFromJsonFile(fileName);
             results.push(itemCollection);
+            console.log("Found: ", fileName)
         } catch (error) {
             console.error(`Failed to load data for ${name}:`, error);
         }

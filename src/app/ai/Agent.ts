@@ -5,7 +5,7 @@ import { Message } from "@/app/model/Message"
 import { AzureOpenAI } from "openai/azure.js"
 import { Item, ItemCollection, SearchConfig } from "@/app/model/ItemDomain"
 import { addSearchTermTool, removeSearchTermTool, MyTools, addMultipleSearchTermsTool } from "./Tools";
-import { EasyInputMessage, ResponseFunctionToolCall, ResponseOutputItem, ResponseOutputRefusal, ResponseOutputText } from "openai/resources/responses/responses.mjs";
+import { EasyInputMessage, ResponseFunctionToolCall, ResponseOutputItem, ResponseOutputRefusal, ResponseOutputText, ResponseReasoningItem } from "openai/resources/responses/responses.mjs";
 import { ResponseInputItem, Tool } from "openai/resources/responses/responses.js";
 import { ItemService } from '../api/service/ItemService'
 import { zodTextFormat } from 'openai/helpers/zod.mjs';
@@ -198,61 +198,114 @@ export class Agent {
             throw new AgentError(`ItemCollection with id ${currentSearchConfig.collectionId} not found`);
         }
 
-        while (true) {
+        let lastHistoryLength = 0;
 
+        while (true) {
             const systemMessage: EasyInputMessage = {
                 role: "developer",
-                content: `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to **order** suitable items. Make sure that your queries lead to an ordering of the items that help the user to find suitable items fast (i.e. most relevant first).\n<SearchConfiguration>${currentSearchConfig.xml()}</SearchConfiguration><Collection>${itemCollection.allItems().map((item) => item.xml())}</Collection><CollectionWithOrdering>${itemCollection.searchResults.map((item) => item.xml())}</CollectionWithOrdering>`
+                content: `You are an AI assistant that helps users find items based on their queries.\nYou can use tools the "addSearchTerm" tool to add queries to the search configuration and use "removeSearchTerm" to remove unsuitable queries. Queries are matched against the descriptions to **order** suitable items. Make sure that your queries lead to an ordering of the items that help the user to find suitable items fast (i.e. most relevant first). Make sure to sort the results before providing final answers towards the users questions.\n<SearchConfiguration>${currentSearchConfig.xml()}</SearchConfiguration><Collection>${itemCollection.allItems().map((item) => item.xml())}</Collection><CollectionWithOrdering>${itemCollection.searchResults.map((item) => item.xml())}</CollectionWithOrdering>`
             }
             history.push(systemMessage)
+
+            if (history.length === lastHistoryLength) {
+                console.error("Agent loop detected no progress in history length, exiting to prevent infinite loop. ", JSON.stringify(history, null, 4));
+                throw new AgentError("Agent loop detected no progress in history length, exiting to prevent infinite loop.");
+            }
+            lastHistoryLength = history.length
 
             console.debug("Current messages:", JSON.stringify(history, null, 4))
             const response = await this.client.responses.create({
                 model: this.modelName,
                 input: history,
                 tools: this.toolSchemas,
+                // max_output_tokens: 500,
+                reasoning: null
+                // reasoning: {
+                //     effort: null,
+                // }
             })
-            const output: ResponseOutputItem = response.output[0]
-            console.debug("Agent received response:", JSON.stringify(output, null, 4))
+            const outputItems: ResponseOutputItem[] = response.output
+            console.debug("Agent received response:", JSON.stringify(response, null, 4))
 
-            if (output.type === "message") {
+            for (const [index, output] of outputItems.entries()) {
 
-                const text: string = output
-                    .content
-                    .map((item: ResponseOutputText | ResponseOutputRefusal) => item.type === "output_text" ? item.text : `The model refused to answer: ${item.refusal}`)
-                    .join("\n")
-                // Add citations to the last message
-                const citations: Array<Citation> = await this.citationsForText(text, itemCollection)
+                if (output.type === "message") {
 
-                const newMessage = new Message(ChatRole.ASSISTANT, text, citations)
-                messages.push(newMessage)
+                    const text: string = output
+                        .content
+                        .map((item: ResponseOutputText | ResponseOutputRefusal) => item.type === "output_text" ? item.text : `The model refused to answer: ${item.refusal}`)
+                        .join("\n")
+                    // Add citations to the last message
+                    const citations: Array<Citation> = await this.citationsForText(text, itemCollection)
 
-                return [messages, currentSearchConfig]
+                    const newMessage = new Message(ChatRole.ASSISTANT, text, citations)
+                    messages.push(newMessage)
+                    // Return to user
+                    return [messages, currentSearchConfig]
+
+                } else if (output.type === "reasoning") {
+
+                    console.log("Processing reasoning step:", JSON.stringify(output, null, 4))
+                    const content = output.content?.map((item) => item.text).join("\n") || ""
+                    const summaries = output.summary.join("\n")
+
+                    const isContentPresent = content.trim().length > 0
+                    const isSummaryPresent = summaries.trim().length > 0
 
 
-            } else if (output.type === "function_call") {
+                    const text = isContentPresent || isSummaryPresent ? `Reasoning Summary: ${summaries}\nDetailed Reasoning: ${content}` : "Thinking... 🤔"
 
-                const [responseMsg, resultString, isRefreshSearchResults] = this.handleToolCall(output, currentSearchConfig)
-                console.log("Tool call result:", resultString)
+                    const citations: Array<Citation> = await this.citationsForText(text, itemCollection)
+                    const reasoningMessage = new Message(ChatRole.SYSTEM, `${text}`, citations)
 
-                if (isRefreshSearchResults) {
-                    itemCollection = await this.itemService.search(currentSearchConfig)
-                    if (itemCollection === null) {
-                        throw new AgentError(`ItemCollection with id ${currentSearchConfig.collectionId} not found after tool call`);
+                    messages.push(reasoningMessage)
+                    history.push(output)
+
+                    if (output.status === "incomplete") {
+                        if (response.incomplete_details?.reason === "max_output_tokens") {
+                            const continueMessage = new Message(ChatRole.SYSTEM, `The previous reasoning step was incomplete due to max output tokens.`)
+                            messages.push(continueMessage)
+                            // Return with error to user
+                            return [messages, currentSearchConfig]
+                        } else {
+                            throw new AgentError(`Reasoning step incomplete for unexpected reason: ${response.incomplete_details?.reason}`);
+                        }
+                    } else if (output.status === "in_progress") {
+                        console.log("Reasoning step still in progress, continuing the loop to get more output.");
+                        continue
+                    } else if (output.status === "completed") {
+                        // Return to user
+                        return [messages, currentSearchConfig]
+                    } else {
+                        console.warn("Unexpected reasoning status:", JSON.stringify(output, null, 4));
+                        if (index === outputItems.length - 1) {
+                            throw new AgentError(`Unexpected reasoning status: ${output.status}`);
+                        }
+                        continue
                     }
+                } else if (output.type === "function_call") {
+
+                    const [responseMsg, resultString, isRefreshSearchResults] = this.handleToolCall(output, currentSearchConfig)
+                    console.log("Tool call result:", resultString)
+
+                    if (isRefreshSearchResults) {
+                        itemCollection = await this.itemService.search(currentSearchConfig)
+                        if (itemCollection === null) {
+                            throw new AgentError(`ItemCollection with id ${currentSearchConfig.collectionId} not found after tool call`);
+                        }
+                    }
+
+                    history.push(output)
+                    history.push(responseMsg)
+
+                    // const supplementaryMessage = new Message(ChatRole.SYSTEM, `Executed tool call: ${toolCall.function.name}\nwith arguments: ${toolCall.function.arguments}\n Result: ${resultString}`)
+                    // history.push(supplementaryMessage)
+                    continue
+                } else {
+                    console.error("Unexpected response type:", output.type);
+                    throw new AgentError(`Unexpected response type: ${output.type}`);
                 }
-
-                history.push(output)
-                history.push(responseMsg)
-
-                // const supplementaryMessage = new Message(ChatRole.SYSTEM, `Executed tool call: ${toolCall.function.name}\nwith arguments: ${toolCall.function.arguments}\n Result: ${resultString}`)
-                // history.push(supplementaryMessage)
-                continue
-            } else {
-                console.error("Unexpected response type:", output.type);
-                throw new AgentError(`Unexpected response type: ${output.type}`);
             }
-            throw new AgentError("Unexpected response format.");
         }
     }
 
