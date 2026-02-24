@@ -6,9 +6,9 @@ This is a POC for a Search engine / recommender system for any collection of doc
 - Dynamic Re-ranking: It automatically updates the item ordering to ensure the most relevant results are presented first.
 - Citations: Uses a secondary LLM pass (with Zod-guaranteed schemas) to identify which items in the collection justify specific claims in the response. Provides a Citation model to track lineNumber to Item relationships.
 
-[notebooks](./media/notebooks.png)
-[skill_matching_overview](./media/skill_matching_overview.png)
-[skill_matchin_on_citation_click](./media/skill_matchin_on_citation_click.png)
+![notebooks](./media/notebooks.png)
+![skill_matching_overview](./media/skill_matching_overview.png)
+![skill_matchin_on_citation_click](./media/skill_matchin_on_citation_click.png)
 
 # Getting Started
 1. Start postgres with `docker-compose up -d`
