@@ -220,7 +220,9 @@ export function CollectionDisplay(
                         </Typography>
                         <Button
                             variant="contained"
-                            onClick={() => { ingestDataFromJson() }}
+                            onClick={() => {
+                                ingestDataFromJson()
+                            }}
                         >
                             Ingest
                         </Button>

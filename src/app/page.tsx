@@ -12,7 +12,6 @@ import { search } from "./network/search";
 import { getAllCollections } from "./network/items";
 import { hideScrollbarStyle } from "./utils/reactUtils";
 import { ContextDisplay } from "./react_components/ContextDisplay";
-import { Citation } from "./model/Citation";
 
 export default function Home() {
     const [messages, setMessages] = react.useState<Array<Message>>([])
@@ -94,6 +93,9 @@ export default function Home() {
     const ingestDataFromJson = async () => {
         const response = await getDataFromJson()
         ingestData(response)
+            .then(() => {
+                window.location.reload()
+            })
         console.log("Ingested data from JSON.", response)
     }
 
